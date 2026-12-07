@@ -9,11 +9,13 @@ Required primitive: Netlify Server or Netlify Agent Runners, powering a core fea
 Each phase ends with a commit.
 
 ## Phase 1: Visual direction
-- [ ] 1.1 Direction board with three options (`design/directions.html`)
-  - [ ] Storefront sign and awning per direction
-  - [ ] Wrapped book, record and film shapes per direction
-  - [ ] Palette, type pairing and gift tag per direction
+- [x] 1.1 Direction board with three options (`design/directions.html`)
+  - [x] Storefront sign and awning per direction
+  - [x] Wrapped book, record and film shapes per direction
+  - [x] Palette, type pairing and gift tag per direction
 - [ ] 1.2 Pick a direction (and name)
+  - [x] Cosmos-led direction "Night window, daylight counter" (`design/direction.html`)
+  - [ ] Approve direction and name
 - [ ] 1.3 Turn it into design tokens (`design/tokens.css`): colours, type, paper patterns, ribbons
 
 ## Phase 2: Scaffold and first deploy

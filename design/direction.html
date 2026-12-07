@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Window Direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --facade: #16302a;     /* shopfront green */
+    --facade-2: #0f221d;
+    --gilt: #d9b36c;       /* gold leaf lettering */
+    --glow: #f4c46a;       /* window light */
+    --door: #9e2229;       /* red door */
+    --night: #0d1424;      /* sky / ceiling */
+    --studio: #ebe6de;     /* counter backdrop */
+    --studio-2: #d9d2c7;
+    --ink: #1b1a18;
+    --muted: #6f6a62;
+    --cream: #f2ebdd;
+    --tonal-red: #b3202a;
+    --tonal-green: #1f4a35;
+    --serif: "Instrument Serif", Georgia, serif;
+    --sans: "Inter Tight", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f3ee; color: var(--ink); font: 15px/1.55 var(--sans); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  header.top { padding: 40px 0 18px; }
+  .eyebrow { font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  h1 { font: 400 clamp(40px, 6vw, 64px)/1 var(--serif); margin: 10px 0 10px; letter-spacing: -.01em; }
+  h1 em { color: var(--door); }
+  .lede { max-width: 66ch; color: #3d3a35; margin: 0; }
+
+  .scene { border-radius: 20px; overflow: hidden; margin-top: 26px; box-shadow: 0 20px 60px -30px rgba(0,0,0,.5); }
+  .scene svg { display: block; width: 100%; height: auto; }
+  .cap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); padding: 10px 4px 0; }
+
+  .counter {
+    margin-top: 34px; border-radius: 20px; overflow: hidden; position: relative;
+    background: radial-gradient(120% 90% at 50% 10%, var(--studio) 0%, var(--studio-2) 100%);
+    padding: 40px 20px 30px;
+  }
+  .counter .eyebrow { text-align: center; }
+  .counter h2 { text-align: center; font: 400 34px/1.1 var(--serif); margin: 8px 0 26px; }
+  .gifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+  .gifts figure { margin: 0; text-align: center; }
+  .gifts svg { width: 100%; max-width: 240px; height: auto; overflow: visible; }
+  .gifts figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .gifts figcaption b { display: block; color: var(--ink); font: 400 19px/1.2 var(--serif); }
+
+  section.spec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding: 40px 0; }
+  .spec h3 { font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .chip { font-size: 11px; color: var(--muted); }
+  .chip i { display: block; aspect-ratio: 1; border-radius: 10px; margin-bottom: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+  .chip b { display: block; color: var(--ink); font-weight: 500; }
+  .type .d { font: 400 44px/1 var(--serif); }
+  .type .d i { color: var(--door); }
+  .type .s { font: 500 15px/1.4 var(--sans); margin-top: 10px; }
+  .type .n { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  ul.rules { margin: 0; padding: 0; list-style: none; }
+  ul.rules li { padding: 9px 0; border-top: 1px solid #e2dcd2; font-size: 14px; }
+  ul.rules li:first-child { border-top: 0; padding-top: 0; }
+
+  .materials { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding-bottom: 40px; }
+  .mat { border-radius: 14px; height: 120px; position: relative; overflow: hidden; }
+  .mat span { position: absolute; left: 12px; bottom: 10px; font: 500 12px/1 var(--sans); padding: 6px 9px; border-radius: 99px; background: rgba(255,255,255,.85); color: var(--ink); }
+  .m1 { background: linear-gradient(115deg, rgba(255,255,255,.35), transparent 30%, rgba(255,255,255,.2) 55%, transparent 80%), var(--tonal-red); }
+  .m2 { background: repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 2px, transparent 2px 9px), radial-gradient(circle at 30% 30%, #f9f4ea, #e8decb); }
+  .m3 { background: radial-gradient(circle, var(--gilt) 1.2px, transparent 1.6px) 0 0 / 18px 18px, var(--night); }
+  .m4 { background: radial-gradient(circle at 70% 40%, rgba(0,0,0,.08) 0 18px, transparent 19px), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M12 14l2 4 4 .5-3 2.8.8 4L12 23l-3.8 2.3.8-4-3-2.8 4-.5z' fill='%23161513' opacity='.55'/%3E%3C/svg%3E"), #c39b6e; }
+
+  .refs { border-top: 1px solid #e2dcd2; padding: 22px 0 60px; font-size: 13px; color: var(--muted); }
+  .refs a { color: var(--ink); }
+
+  @media (max-width: 800px) {
+    section.spec { grid-template-columns: 1fr; }
+    .materials { grid-template-columns: repeat(2, 1fr); }
+    .counter h2 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Visual direction · from Cosmos references</div>
+    <h1>Night window, <em>daylight</em> counter</h1>
+    <p class="lede">You find the shop on the street at night: a green shopfront with gold lettering and warm windows. Inside, under a painted starry ceiling, the wrapping counter is a bright studio where every gift is shot like holiday packaging: one colour per wrap, satin ribbon, soft shadow.</p>
+  </header>
+
+  <!-- 1. Storefront -->
+  <div class="scene">
+    <svg viewBox="0 0 1000 520" role="img" aria-label="Green shopfront at night with gold sign and three lit windows">
+      <defs>
+        <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe2a0"/><stop offset=".6" stop-color="#f4c46a"/><stop offset="1" stop-color="#b8642a"/>
+        </linearGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0a101d"/><stop offset="1" stop-color="#18223a"/>
+        </linearGradient>
+        <linearGradient id="gilt" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f1d595"/><stop offset=".5" stop-color="#d9b36c"/><stop offset="1" stop-color="#a77e3c"/>
+        </linearGradient>
+        <radialGradient id="spill" cx=".5" cy="0" r=".8">
+          <stop offset="0" stop-color="#f4c46a" stop-opacity=".35"/><stop offset="1" stop-color="#f4c46a" stop-opacity="0"/>
+        </radialGradient>
+        <pattern id="brick" width="40" height="20" patternUnits="userSpaceOnUse">
+          <rect width="40" height="20" fill="#3a1f1a"/><path d="M0 19.5h40M20 0v10M0 10h40M40 10v10M0 10v10" stroke="#2a1512" stroke-width="1.2"/>
+        </pattern>
+      </defs>
+      <rect width="1000" height="520" fill="url(#sky)"/>
+      <rect x="0" y="0" width="1000" height="110" fill="url(#brick)" opacity=".9"/>
+      <!-- facade -->
+      <rect x="60" y="96" width="880" height="348" fill="var(--facade)"/>
+      <rect x="60" y="96" width="880" height="16" fill="var(--facade-2)"/>
+      <!-- sign board -->
+      <rect x="110" y="122" width="780" height="78" fill="var(--facade-2)" stroke="url(#gilt)" stroke-width="2"/>
+      <text x="500" y="176" text-anchor="middle" font-family="Instrument Serif, serif" font-size="50" fill="url(#gilt)" letter-spacing="2">Spine &amp; Groove</text>
+      <text x="200" y="166" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="11" letter-spacing="3" fill="#d9b36c">EST. 2026</text>
+      <text x="800" y="166" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="11" letter-spacing="3" fill="#d9b36c">GIFTS WRAPPED</text>
+
+      <!-- windows -->
+      <g id="win">
+        <!-- left: books -->
+        <rect x="110" y="222" width="270" height="200" fill="url(#glow)"/>
+        <rect x="110" y="222" width="270" height="34" fill="var(--night)"/>
+        <g fill="#f2ebdd"><circle cx="140" cy="236" r="1.3"/><circle cx="190" cy="244" r="1"/><circle cx="250" cy="232" r="1.4"/><circle cx="310" cy="246" r="1"/><circle cx="355" cy="236" r="1.2"/></g>
+        <g opacity=".85">
+          <rect x="125" y="300" width="240" height="6" fill="#6b3a1e"/>
+          <rect x="125" y="370" width="240" height="6" fill="#6b3a1e"/>
+          <g fill="#8a2a22"><rect x="132" y="262" width="12" height="38"/><rect x="190" y="268" width="10" height="32"/><rect x="260" y="264" width="14" height="36"/><rect x="330" y="270" width="11" height="30"/></g>
+          <g fill="#1f4a35"><rect x="146" y="266" width="9" height="34"/><rect x="214" y="262" width="13" height="38"/><rect x="290" y="268" width="10" height="32"/></g>
+          <g fill="#2d3550"><rect x="158" y="270" width="12" height="30"/><rect x="232" y="266" width="9" height="34"/><rect x="306" y="262" width="12" height="38"/></g>
+          <g fill="#8a2a22"><rect x="140" y="334" width="13" height="36"/><rect x="226" y="338" width="10" height="32"/><rect x="316" y="332" width="13" height="38"/></g>
+          <g fill="#1f4a35"><rect x="170" y="336" width="10" height="34"/><rect x="262" y="334" width="12" height="36"/></g>
+        </g>
+        <rect x="110" y="222" width="270" height="200" fill="none" stroke="url(#gilt)" stroke-width="3"/>
+        <text x="245" y="410" text-anchor="middle" font-family="Instrument Serif, serif" font-style="italic" font-size="22" fill="#6b2a12">Books</text>
+      </g>
+      <!-- door -->
+      <rect x="430" y="222" width="140" height="222" fill="var(--door)"/>
+      <rect x="446" y="238" width="108" height="96" fill="url(#glow)" opacity=".9"/>
+      <rect x="446" y="350" width="108" height="78" fill="none" stroke="#7a1a20" stroke-width="2"/>
+      <circle cx="548" cy="340" r="5" fill="url(#gilt)"/>
+      <!-- right: records + films -->
+      <rect x="620" y="222" width="270" height="200" fill="url(#glow)"/>
+      <rect x="620" y="222" width="270" height="34" fill="var(--night)"/>
+      <g fill="#f2ebdd"><circle cx="650" cy="240" r="1.2"/><circle cx="700" cy="232" r="1.4"/><circle cx="770" cy="246" r="1"/><circle cx="840" cy="236" r="1.3"/><circle cx="870" cy="248" r="1"/></g>
+      <g opacity=".9">
+        <rect x="648" y="272" width="70" height="70" fill="#b3202a"/><circle cx="700" cy="307" r="30" fill="#151515"/><circle cx="700" cy="307" r="9" fill="#f2ebdd"/>
+        <rect x="728" y="280" width="62" height="62" fill="#1f4a35"/>
+        <rect x="800" y="276" width="66" height="66" fill="#f2ebdd"/><circle cx="833" cy="309" r="20" fill="none" stroke="#2d3550" stroke-width="5"/>
+        <rect x="636" y="352" width="240" height="6" fill="#6b3a1e"/>
+        <rect x="660" y="362" width="72" height="34" rx="6" fill="#2d3550"/><circle cx="682" cy="379" r="8" fill="#f4c46a"/><circle cx="710" cy="379" r="8" fill="#f4c46a"/>
+        <rect x="756" y="362" width="72" height="34" rx="6" fill="#8a2a22"/><circle cx="778" cy="379" r="8" fill="#f4c46a"/><circle cx="806" cy="379" r="8" fill="#f4c46a"/>
+      </g>
+      <rect x="620" y="222" width="270" height="200" fill="none" stroke="url(#gilt)" stroke-width="3"/>
+      <text x="755" y="414" text-anchor="middle" font-family="Instrument Serif, serif" font-style="italic" font-size="22" fill="#6b2a12">Records &amp; Films</text>
+      <!-- sidewalk -->
+      <rect x="0" y="444" width="1000" height="76" fill="#1d2230"/>
+      <ellipse cx="245" cy="452" rx="190" ry="26" fill="url(#spill)"/>
+      <ellipse cx="755" cy="452" rx="190" ry="26" fill="url(#spill)"/>
+      <rect x="0" y="444" width="1000" height="3" fill="#2b3245"/>
+      <g fill="#f2ebdd" opacity=".7"><circle cx="40" cy="60" r="1.6"/><circle cx="120" cy="420" r="1.4"/><circle cx="960" cy="80" r="1.8"/><circle cx="900" cy="470" r="1.4"/><circle cx="30" cy="300" r="1.2"/><circle cx="980" cy="330" r="1.5"/><circle cx="520" cy="490" r="1.4"/><circle cx="600" cy="60" r="1.2"/><circle cx="300" cy="40" r="1.6"/></g>
+    </svg>
+  </div>
+  <div class="cap"><span>1 · The street: the home page. Click a window to enter that aisle, or the door to go to the counter.</span><span>Gold sign · warm windows · red door · starry ceiling just visible inside</span></div>
+
+  <!-- 2. Counter -->
+  <div class="counter">
+    <div class="eyebrow">2 · The wrapping counter</div>
+    <h2>One colour per wrap, shot like packaging</h2>
+    <div class="gifts" id="gifts"></div>
+  </div>
+
+  <!-- 3. Spec -->
+  <section class="spec">
+    <div>
+      <h3>Palette</h3>
+      <div class="chips">
+        <div class="chip"><i style="background:#16302a"></i><b>Shopfront</b>#16302a</div>
+        <div class="chip"><i style="background:#d9b36c"></i><b>Gilt</b>#d9b36c</div>
+        <div class="chip"><i style="background:#9e2229"></i><b>Door red</b>#9e2229</div>
+        <div class="chip"><i style="background:#0d1424"></i><b>Ceiling</b>#0d1424</div>
+        <div class="chip"><i style="background:#f4c46a"></i><b>Glow</b>#f4c46a</div>
+        <div class="chip"><i style="background:#ebe6de"></i><b>Studio</b>#ebe6de</div>
+        <div class="chip"><i style="background:#f2ebdd"></i><b>Cream</b>#f2ebdd</div>
+        <div class="chip"><i style="background:#1b1a18"></i><b>Ink</b>#1b1a18</div>
+      </div>
+    </div>
+    <div class="type">
+      <h3>Type</h3>
+      <div class="d">A gift, <i>wrapped</i></div>
+      <div class="s">Choose paper, ribbon and a note. We'll pack it for you.</div>
+      <div class="n">Instrument Serif for signs, headings and gift tags · Inter Tight for the interface</div>
+    </div>
+    <div>
+      <h3>Rules</h3>
+      <ul class="rules">
+        <li><b>Street = night, counter = day.</b> Dark, warm scenes for browsing; bright studio for wrapping and unwrapping.</li>
+        <li><b>Tonal wraps.</b> Paper and ribbon in the same colour family, one accent at most.</li>
+        <li><b>Gold only for lettering</b> and small hardware (seal, door knob, tag string).</li>
+        <li><b>Real materials.</b> Tissue sheen, satin highlight, fabric folds, paper grain. Soft single shadow.</li>
+        <li><b>Interface stays quiet.</b> Neutral sans, pill buttons, lots of space, so the gifts carry the colour.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="eyebrow" style="margin-bottom:12px">Wrapping materials</div>
+  <div class="materials">
+    <div class="mat m1"><span>Tonal tissue + satin</span></div>
+    <div class="mat m2"><span>Cloth wrap, knotted</span></div>
+    <div class="mat m3"><span>Starry night paper</span></div>
+    <div class="mat m4"><span>Hand-stamped kraft</span></div>
+  </div>
+
+  <div class="refs">
+    Built from Cosmos searches:
+    <a href="https://www.cosmos.so/search/elements/gift%20wrapping">gift wrapping</a> ·
+    <a href="https://www.cosmos.so/search/elements/bookshop%20new%20york">bookshop new york</a> ·
+    <a href="https://www.cosmos.so/search/elements/record%20store">record store</a> ·
+    <a href="https://www.cosmos.so/search/elements/holiday%20packaging%20design">holiday packaging design</a>.
+    Shop name is a placeholder.
+  </div>
+</div>
+
+<script>
+const GIFTS = [
+  { kind: "book",   name: "A book",   note: "Red tissue, red satin, wax seal", paper: "#b3202a", shade: "#8e1820", ribbon: "#7d141b", seal: true },
+  { kind: "record", name: "A record", note: "Shopfront green, cream ribbon",   paper: "#1f4a35", shade: "#173a29", ribbon: "#f2ebdd" },
+  { kind: "film",   name: "A film",   note: "Starry cloth wrap, knotted",      paper: "#0d1424", shade: "#0a0f1b", ribbon: "#0d1424", cloth: true },
+];
+
+function giftSVG(g, i) {
+  const S = { book: [124, 168], record: [176, 176], film: [176, 108] }[g.kind];
+  const [w, h] = S, pad = 40, W = w + pad * 2, H = h + pad * 2 + 20;
+  const x = pad, y = pad + 20, cx = x + w / 2, cy = y + h / 2;
+  const id = "g" + i;
+  const defs = `
+    <linearGradient id="${id}sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".15"/>
+    </linearGradient>
+    <linearGradient id="${id}rib" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${g.ribbon}"/><stop offset=".45" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="${g.ribbon}"/><stop offset="1" stop-color="${g.ribbon}"/>
+    </linearGradient>
+    <pattern id="${id}stars" width="22" height="22" patternUnits="userSpaceOnUse">
+      <rect width="22" height="22" fill="${g.paper}"/><circle cx="5" cy="6" r="1.3" fill="#d9b36c"/><circle cx="16" cy="15" r=".9" fill="#f2ebdd"/>
+    </pattern>`;
+  const shadow = `<ellipse cx="${cx}" cy="${y + h + 4}" rx="${w * .6}" ry="9" fill="rgba(40,30,20,.22)"/>`;
+
+  if (g.cloth) {
+    // knotted cloth wrap: body + two ears + knot
+    return `<svg viewBox="0 0 ${W} ${H}"><defs>${defs}</defs>${shadow}
+      <path d="M${x + 6} ${y + 18} Q${cx} ${y + 4} ${x + w - 6} ${y + 18} L${x + w} ${y + h - 10} Q${cx} ${y + h + 6} ${x} ${y + h - 10} Z" fill="url(#${id}stars)"/>
+      <path d="M${x + 6} ${y + 18} Q${cx} ${y + 4} ${x + w - 6} ${y + 18} L${x + w} ${y + h - 10} Q${cx} ${y + h + 6} ${x} ${y + h - 10} Z" fill="url(#${id}sheen)"/>
+      <path d="M${cx - 30} ${y + 40} Q${cx} ${y + 70} ${cx + 30} ${y + 40}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+      <path d="M${cx - 8} ${y + 12} Q${cx - 50} ${y - 34} ${cx - 64} ${y - 4} Q${cx - 40} ${y + 10} ${cx - 8} ${y + 18} Z" fill="url(#${id}stars)" stroke="rgba(0,0,0,.25)"/>
+      <path d="M${cx + 8} ${y + 12} Q${cx + 50} ${y - 34} ${cx + 64} ${y - 4} Q${cx + 40} ${y + 10} ${cx + 8} ${y + 18} Z" fill="url(#${id}stars)" stroke="rgba(0,0,0,.25)"/>
+      <ellipse cx="${cx}" cy="${y + 15}" rx="15" ry="11" fill="url(#${id}stars)" stroke="rgba(0,0,0,.35)"/>
+      <ellipse cx="${cx}" cy="${y + 15}" rx="15" ry="11" fill="url(#${id}sheen)"/>
+    </svg>`;
+  }
+
+  const rw = 13, rx = g.kind === "record" ? 3 : 5;
+  const bx = g.kind === "book" ? cx + 12 : cx, by = g.kind === "book" ? cy - 30 : cy;
+  let extra = "";
+  if (g.kind === "book") extra += `<rect x="${x}" y="${y}" width="10" height="${h}" fill="${g.shade}" opacity=".7"/>`;
+  if (g.kind === "record") extra += `<circle cx="${cx}" cy="${cy}" r="${w * .41}" fill="none" stroke="${g.shade}" stroke-width="2"/>`;
+  if (g.seal) extra += `<g transform="translate(${x + 34} ${y + h - 34})"><path d="M0 -17 C9 -18 18 -9 17 0 C18 9 9 18 0 17 C-9 18 -18 9 -17 0 C-18 -9 -9 -18 0 -17Z" fill="#d9b36c"/><circle r="11" fill="none" stroke="#a77e3c" stroke-width="1.5"/><text y="5" text-anchor="middle" font-family="Instrument Serif" font-style="italic" font-size="16" fill="#7a5a26">S</text></g>`;
+  const bow = `<g transform="translate(${bx} ${by}) scale(1.5)">
+      <path d="M0 0 l-9 26 l6 -2 l3 6 z" fill="url(#${id}rib)"/><path d="M0 0 l10 25 l-6 -1 l-2 6 z" fill="url(#${id}rib)"/>
+      <path d="M0 0 c-28 -24 -40 4 -24 9 c9 2 18 -2 24 -9z" fill="url(#${id}rib)" stroke="rgba(0,0,0,.18)"/>
+      <path d="M0 0 c28 -24 40 4 24 9 c-9 2 -18 -2 -24 -9z" fill="url(#${id}rib)" stroke="rgba(0,0,0,.18)"/>
+      <ellipse rx="6.5" ry="5.5" fill="${g.ribbon}" stroke="rgba(0,0,0,.2)"/></g>`;
+  return `<svg viewBox="0 0 ${W} ${H}"><defs>${defs}</defs>${shadow}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${g.paper}"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#${id}sheen)"/>
+    ${extra}
+    <rect x="${bx - rw / 2}" y="${y}" width="${rw}" height="${h}" fill="url(#${id}rib)"/>
+    <rect x="${x}" y="${by - rw / 2}" width="${w}" height="${rw}" fill="${g.ribbon}"/>
+    ${bow}
+  </svg>`;
+}
+
+document.getElementById("gifts").innerHTML = GIFTS.map((g, i) =>
+  `<figure>${giftSVG(g, i)}<figcaption><b>${g.name}</b>${g.note}</figcaption></figure>`).join("");
+</script>
+</body>
+</html>
