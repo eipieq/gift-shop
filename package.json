@@ -8,6 +8,7 @@
     "dev:api": "tsx watch scripts/dev-server.ts",
     "dev:web": "vite",
     "build": "vite build",
+    "shelve": "tsx scripts/shelve.ts",
     "preview": "vite preview"
   },
   "dependencies": {
