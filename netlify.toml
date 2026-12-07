@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Netlify Server owns /api/* (see netlify/server/index.ts)
+[server]
+  path = "/api/*"
+
+# Gift links render the app; the app reads the id from the URL
+[[redirects]]
+  from = "/g/*"
+  to = "/index.html"
+  status = 200
