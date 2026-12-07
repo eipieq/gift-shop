@@ -20,24 +20,24 @@ Each phase ends with a commit.
 - [ ] 1.3 Turn it into design tokens (`design/tokens.css`): colours, type, paper patterns, ribbons
 
 ## Phase 2: Scaffold and first deploy
-- [ ] 2.1 Read the Netlify Server / Agent Runners docs and choose the primitive
-- [ ] 2.2 Scaffold the app (front end + server routes)
-- [ ] 2.3 Link a Netlify site and deploy a hello-world to production early
+- [x] 2.1 Read the docs and choose the primitive: Netlify Server (Hono, `netlify/server/`), gifts in Netlify Blobs
+- [x] 2.2 Scaffold the app (Vite + React front end, Hono server routes)
+- [ ] 2.3 Link a Netlify site and deploy to production (needs Netlify CLI + login)
 
 ## Phase 3: The shop
-- [ ] 3.1 Storefront with three aisles: Books, Records, Films
-- [ ] 3.2 Catalogue search through the server
-  - [ ] Books: Open Library
-  - [ ] Records: MusicBrainz / iTunes Search
-  - [ ] Films: Internet Archive (public domain shelf)
-- [ ] 3.3 Item detail and "take to the counter"
+- [x] 3.1 Storefront with three aisles: Books, Records, Films (basic)
+- [x] 3.2 Catalogue search through the server (cached in memory on the long-lived server)
+  - [x] Books: Open Library
+  - [x] Records: iTunes Search
+  - [x] Films: Internet Archive feature films (iTunes movie search returns nothing)
+- [x] 3.3 Pick an item and take it to the counter
 
 ## Phase 4: The wrapping counter
-- [ ] 4.1 Wrap shape per medium: slab (book), flat square (record), cassette (film)
-- [ ] 4.2 Paper patterns and photo paper
-- [ ] 4.3 Ribbon and bow styles
+- [x] 4.1 Wrap shape per medium: slab (book), flat square (record), wide box (film)
+- [x] 4.2 Paper patterns (16) — photo paper still to do
+- [x] 4.3 Bow styles (4) with matching ribbon
 - [ ] 4.4 Seal / stamp placed on the gift (drag, rotate)
-- [ ] 4.5 Gift tag: to, from, note
+- [x] 4.5 Gift tag: to, from, note
 
 ## Phase 5: The clerk
 - [ ] 5.1 "Describe your friend" prompt
@@ -45,9 +45,9 @@ Each phase ends with a commit.
 - [ ] 5.3 Fallback when the clerk is unavailable
 
 ## Phase 6: Sending and unwrapping
-- [ ] 6.1 Save the gift on the server, return a short link
-- [ ] 6.2 Unwrap scene per medium: unfold paper (book), slide out sleeve (record), lift lid + ticket stub (film)
-- [ ] 6.3 Reveal card with where to read / listen / watch
+- [x] 6.1 Save the gift on the server, return a short link (`/g/<id>`), mark opened
+- [ ] 6.2 Unwrap scene per medium (basic version done: bow lifts, paper splits, same for all)
+- [x] 6.3 Reveal card with where to read / listen / watch
 - [ ] 6.4 Send a thank-you back (stretch)
 
 ## Phase 7: Polish and submit
