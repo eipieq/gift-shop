@@ -14,7 +14,8 @@ Each phase ends with a commit.
   - [x] Wrapped book, record and film shapes per direction
   - [x] Palette, type pairing and gift tag per direction
 - [ ] 1.2 Pick a direction (and name)
-  - [x] Cosmos-led direction "Night window, daylight counter" (`design/direction.html`)
+  - [x] Cosmos-led direction "Night window, daylight counter" (replaced)
+  - [x] Beige paper direction with real Pixabay decor and wrapping papers (`design/direction.html`)
   - [ ] Approve direction and name
 - [ ] 1.3 Turn it into design tokens (`design/tokens.css`): colours, type, paper patterns, ribbons
 
