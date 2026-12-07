@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { searchAisle } from "../api.ts";
 import type { Aisle, Item } from "../types.ts";
+import NeonSign from "../components/NeonSign.tsx";
 
-const AISLES: { id: Aisle; name: string; blurb: string; placeholder: string }[] = [
-  { id: "books", name: "Books", blurb: "Novels, poetry, the one they keep meaning to read.", placeholder: "Search books, authors…" },
-  { id: "records", name: "Records", blurb: "Albums for long drives and snowy nights.", placeholder: "Search albums, artists…" },
-  { id: "films", name: "Films", blurb: "Public-domain classics they can watch tonight, free.", placeholder: "Search classic films…" },
+const AISLES: { id: Aisle; name: string; trending: string; placeholder: string }[] = [
+  { id: "books", name: "Books", trending: "Trending this week", placeholder: "Search any book or author" },
+  { id: "records", name: "Music", trending: "Most played albums", placeholder: "Search any album or artist" },
+  { id: "films", name: "Films", trending: "Top films right now", placeholder: "Search the top 100 films" },
 ];
 
 export default function Shop({ onPick }: { onPick: (item: Item) => void }) {
@@ -31,12 +32,10 @@ export default function Shop({ onPick }: { onPick: (item: Item) => void }) {
 
   return (
     <main className="shop">
-      <header className="shop__sign">
-        <p className="eyebrow">Books · Records · Films</p>
-        <h1>
-          Spine <i>&amp;</i> Groove
-        </h1>
-        <p className="lede">Pick something for a friend. We'll wrap it by hand and give you a link they can unwrap.</p>
+      <header className="shop__head">
+        <h1 className="visually-hidden">APOLLO</h1>
+        <NeonSign />
+        <p className="lede">Pick something for a friend. We'll wrap it the way you like and give you a link they can unwrap.</p>
       </header>
 
       <nav className="aisles" aria-label="Aisles">
@@ -44,14 +43,14 @@ export default function Shop({ onPick }: { onPick: (item: Item) => void }) {
           <button
             key={a.id}
             className={`aisle-tab ${a.id === aisle ? "is-on" : ""}`}
+            aria-pressed={a.id === aisle}
             onClick={() => {
               setAisle(a.id);
               setQuery("");
               setSubmitted("");
             }}
           >
-            <span className="aisle-tab__name">{a.name}</span>
-            <span className="aisle-tab__blurb">{a.blurb}</span>
+            {a.name}
           </button>
         ))}
       </nav>
@@ -74,7 +73,8 @@ export default function Shop({ onPick }: { onPick: (item: Item) => void }) {
       </form>
 
       <section className="shelf" aria-live="polite">
-        {status === "loading" && <p className="shelf__note">Looking through the {current.name.toLowerCase()}…</p>}
+        <h2 className="shelf__title">{submitted ? `Results for “${submitted}”` : current.trending}</h2>
+        {status === "loading" && <p className="shelf__note">Loading {current.name.toLowerCase()}…</p>}
         {status === "error" && <p className="shelf__note">{error}</p>}
         {status === "ready" && items.length === 0 && <p className="shelf__note">Nothing on this shelf. Try another search.</p>}
         {status === "ready" && (
@@ -86,10 +86,8 @@ export default function Shop({ onPick }: { onPick: (item: Item) => void }) {
                     {item.cover ? <img src={item.cover} alt="" loading="lazy" /> : <span className="product__blank">{item.title}</span>}
                   </span>
                   <span className="product__title">{item.title}</span>
-                  <span className="product__creator">
-                    {item.creator}
-                    {item.year ? ` · ${item.year}` : ""}
-                  </span>
+                  <span className="product__creator">{item.creator}</span>
+                  <span className="product__meta">{[item.genre, item.year].filter(Boolean).join(" · ")}</span>
                   <span className="product__cta">Wrap this</span>
                 </button>
               </li>

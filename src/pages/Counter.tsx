@@ -39,7 +39,7 @@ export default function Counter({ item, onBack, onDone }: { item: Item; onBack: 
   }
 
   const tag = (to || from) && (
-    <span className="handwriting">
+    <span>
       {to && <>To {to}</>}
       {to && from && <br />}
       {from && <>love, {from}</>}

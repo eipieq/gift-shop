@@ -2,12 +2,7 @@ import { useEffect, useState } from "react";
 import WrappedGift from "../components/WrappedGift.tsx";
 import { getGift, markOpened } from "../api.ts";
 import type { Gift } from "../types.ts";
-
-const WHERE: Record<Gift["item"]["aisle"], string> = {
-  books: "Find the book",
-  records: "Listen to the album",
-  films: "Watch the film, free",
-};
+import NeonSign from "../components/NeonSign.tsx";
 
 export default function Unwrap({ id, onShop }: { id: string; onShop: () => void }) {
   const [gift, setGift] = useState<Gift | null>(null);
@@ -38,7 +33,7 @@ export default function Unwrap({ id, onShop }: { id: string; onShop: () => void 
   return (
     <main className="unwrap">
       <header className="unwrap__head">
-        <p className="eyebrow">Spine &amp; Groove</p>
+        <NeonSign small />
         <h1>{tag.to ? `${tag.to}, a gift for you` : "A gift for you"}</h1>
         {tag.from && <p className="lede">from {tag.from}</p>}
       </header>
@@ -53,18 +48,11 @@ export default function Unwrap({ id, onShop }: { id: string; onShop: () => void 
       {state === "open" && (
         <section className="reveal">
           <h2>{item.title}</h2>
-          <p className="reveal__by">
-            {item.creator}
-            {item.year ? ` · ${item.year}` : ""}
-          </p>
-          {tag.note && <p className="reveal__note handwriting">“{tag.note}”</p>}
+          <p className="reveal__by">{item.creator}</p>
+          <p className="reveal__meta">{[item.genre, item.year].filter(Boolean).join(" · ")}</p>
+          {tag.note && <p className="reveal__note">“{tag.note}”</p>}
           <div className="reveal__actions">
-            {item.url && (
-              <a className="primary" href={item.url} target="_blank" rel="noreferrer">
-                {WHERE[item.aisle]} ↗
-              </a>
-            )}
-            <button className="ghost" onClick={onShop}>Wrap one back</button>
+            <button className="primary" onClick={onShop}>Wrap one back</button>
           </div>
         </section>
       )}

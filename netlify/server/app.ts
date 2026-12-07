@@ -3,14 +3,16 @@ import { getStore } from "@netlify/blobs";
 
 export type Aisle = "books" | "records" | "films";
 
+// A gift is the idea of a book, album or film: we keep its cover and details,
+// not access to the work itself.
 export type Item = {
   id: string;
   aisle: Aisle;
   title: string;
   creator: string;
   year?: string;
+  genre?: string;
   cover?: string;
-  url?: string;
 };
 
 export type Gift = {
@@ -24,117 +26,116 @@ export type Gift = {
 
 const AISLES: Aisle[] = ["books", "records", "films"];
 
-// What each aisle shows before anyone searches.
-// Films: an empty query lists these public-domain classics.
-const FEATURED_FILMS = [
-  "Its A Wonderful Life", "Nosferatu", "Metropolis", "The General", "His Girl Friday", "Charade",
-  "The Kid", "Sherlock Jr", "Night of the Living Dead", "Safety Last", "The Little Shop of Horrors", "Scrooge",
-];
-const FEATURED: Record<Aisle, string> = {
-  books: "winter",
-  records: "Vince Guaraldi",
-  films: "",
-};
-
 // ---------------------------------------------------------------------------
-// Catalogue search. The server is long-lived, so we keep a small in-memory
-// cache of upstream results across requests.
+// Catalogue. Each aisle opens on what's trending right now; search goes
+// beyond it where a keyless source exists. The server is long-lived, so
+// upstream results are cached in memory across requests.
 // ---------------------------------------------------------------------------
 const cache = new Map<string, { at: number; items: Item[] }>();
 const CACHE_MS = 1000 * 60 * 30;
 const CACHE_MAX = 500;
 
+async function cached(key: string, load: () => Promise<Item[]>) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.items;
+  const items = await load();
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
+  cache.set(key, { at: Date.now(), items });
+  return items;
+}
+
 async function fetchJSON(url: string) {
-  const res = await fetch(url, { headers: { "User-Agent": "gift-shop/0.1 (netlify unwrapped)" } });
+  const res = await fetch(url, { headers: { "User-Agent": "apollo-gifts/0.2 (netlify unwrapped)" } });
   if (!res.ok) throw new Error(`Upstream ${res.status} for ${new URL(url).host}`);
   return res.json();
 }
 
-function bigArtwork(url?: string) {
-  return url?.replace(/\/\d+x\d+bb\./, "/600x600bb.");
-}
+const resize = (url: string | undefined, size: string) => url?.replace(/\/\d+x\d+bb\./, `/${size}bb.`);
+const year = (s?: string) => (s ? String(s).slice(0, 4) : undefined);
 
-async function searchBooks(q: string): Promise<Item[]> {
-  const u = new URL("https://openlibrary.org/search.json");
-  u.searchParams.set("q", q);
-  u.searchParams.set("limit", "24");
-  u.searchParams.set("fields", "key,title,author_name,first_publish_year,cover_i");
-  const data = await fetchJSON(u.toString());
-  return (data.docs ?? [])
-    .filter((d: any) => d.cover_i)
-    .map((d: any) => ({
-      id: `ol:${d.key}`,
-      aisle: "books" as const,
-      title: d.title,
-      creator: d.author_name?.[0] ?? "Unknown author",
-      year: d.first_publish_year ? String(d.first_publish_year) : undefined,
-      cover: `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,
-      url: `https://openlibrary.org${d.key}`,
-    }));
+// Books: Open Library (trending this week, or search).
+function olBook(d: any): Item {
+  return {
+    id: `ol:${d.key}`,
+    aisle: "books",
+    title: d.title,
+    creator: d.author_name?.[0] ?? "Unknown author",
+    year: d.first_publish_year ? String(d.first_publish_year) : undefined,
+    cover: `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,
+  };
 }
-
-async function searchRecords(q: string): Promise<Item[]> {
-  const u = new URL("https://itunes.apple.com/search");
-  u.searchParams.set("term", q);
-  u.searchParams.set("limit", "24");
-  u.searchParams.set("media", "music");
-  u.searchParams.set("entity", "album");
-  const data = await fetchJSON(u.toString());
-  return (data.results ?? []).map((r: any) => ({
-    id: `it:${r.collectionId}`,
-    aisle: "records" as const,
-    title: r.collectionName,
-    creator: r.artistName ?? "",
-    year: r.releaseDate ? r.releaseDate.slice(0, 4) : undefined,
-    cover: bigArtwork(r.artworkUrl100),
-    url: r.collectionViewUrl,
-  }));
-}
-
-// Films come from the Internet Archive's public-domain feature films,
-// so the recipient can actually watch the gift for free.
-async function searchFilms(q: string): Promise<Item[]> {
-  const terms = q.replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim();
-  const titles = terms ? `title:(${terms})` : `(${FEATURED_FILMS.map((t) => `title:("${t}")`).join(" OR ")})`;
-  const query = `${titles} AND mediatype:movies AND collection:feature_films`;
-  const u = new URL("https://archive.org/advancedsearch.php");
-  u.searchParams.set("q", query);
-  for (const f of ["identifier", "title", "year", "creator"]) u.searchParams.append("fl[]", f);
-  u.searchParams.set("rows", "24");
-  u.searchParams.append("sort[]", "downloads desc");
-  u.searchParams.set("output", "json");
-  const data = await fetchJSON(u.toString());
-  // The archive has many uploads of the same film; keep the most-watched one.
-  const seen = new Set<string>();
-  const docs = (data.response?.docs ?? []).filter((d: any) => {
-    const key = String(d.title ?? "")
-      .toLowerCase()
-      .replace(/\(.*?\)|\[.*?\]| - .*$|ipod|dvd.?quality|restored|version[s]?/g, "")
-      .replace(/[^a-z0-9]/g, "");
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
+const trendingBooks = () =>
+  cached("books:trending", async () => {
+    const data = await fetchJSON("https://openlibrary.org/trending/weekly.json?limit=40");
+    return (data.works ?? []).filter((d: any) => d.cover_i).slice(0, 30).map(olBook);
   });
-  return docs.map((d: any) => ({
-    id: `ia:${d.identifier}`,
-    aisle: "films" as const,
-    title: String(d.title ?? d.identifier).replace(/\s*\(\d{4}\)\s*$/, ""),
-    creator: Array.isArray(d.creator) ? d.creator[0] : d.creator ?? "",
-    year: d.year ? String(d.year) : undefined,
-    cover: `https://archive.org/services/img/${d.identifier}`,
-    url: `https://archive.org/details/${d.identifier}`,
-  }));
-}
+const searchBooks = (q: string) =>
+  cached(`books:${q}`, async () => {
+    const u = new URL("https://openlibrary.org/search.json");
+    u.searchParams.set("q", q);
+    u.searchParams.set("limit", "30");
+    u.searchParams.set("fields", "key,title,author_name,first_publish_year,cover_i");
+    const data = await fetchJSON(u.toString());
+    return (data.docs ?? []).filter((d: any) => d.cover_i).map(olBook);
+  });
 
-async function search(aisle: Aisle, q: string): Promise<Item[]> {
-  const key = `${aisle}:${q.toLowerCase()}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.items;
-  const items =
-    aisle === "books" ? await searchBooks(q) : aisle === "records" ? await searchRecords(q) : await searchFilms(q);
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
-  cache.set(key, { at: Date.now(), items });
-  return items;
+// Music: Apple Music most-played albums, or iTunes album search.
+const trendingRecords = () =>
+  cached("records:trending", async () => {
+    const data = await fetchJSON("https://rss.marketingtools.apple.com/api/v2/us/music/most-played/30/albums.json");
+    return (data.feed?.results ?? []).map((r: any) => ({
+      id: `am:${r.id}`,
+      aisle: "records" as const,
+      title: r.name,
+      creator: r.artistName ?? "",
+      year: year(r.releaseDate),
+      genre: r.genres?.find((g: any) => g.name !== "Music")?.name,
+      cover: resize(r.artworkUrl100, "600x600"),
+    }));
+  });
+const searchRecords = (q: string) =>
+  cached(`records:${q}`, async () => {
+    const u = new URL("https://itunes.apple.com/search");
+    u.searchParams.set("term", q);
+    u.searchParams.set("limit", "30");
+    u.searchParams.set("media", "music");
+    u.searchParams.set("entity", "album");
+    const data = await fetchJSON(u.toString());
+    return (data.results ?? []).map((r: any) => ({
+      id: `am:${r.collectionId}`,
+      aisle: "records" as const,
+      title: r.collectionName,
+      creator: r.artistName ?? "",
+      year: year(r.releaseDate),
+      genre: r.primaryGenreName,
+      cover: resize(r.artworkUrl100, "600x600"),
+    }));
+  });
+
+// Films: the iTunes top movies chart. iTunes movie search returns nothing,
+// so searching films filters the top 100 instead.
+const topFilms = () =>
+  cached("films:top", async () => {
+    const data = await fetchJSON("https://itunes.apple.com/us/rss/topmovies/limit=100/json");
+    return (data.feed?.entry ?? []).map((e: any) => ({
+      id: `it:${e.id?.attributes?.["im:id"]}`,
+      aisle: "films" as const,
+      title: e["im:name"]?.label ?? "",
+      creator: e["im:artist"]?.label ?? "",
+      year: year(e["im:releaseDate"]?.label),
+      genre: e.category?.attributes?.label,
+      cover: resize(e["im:image"]?.at(-1)?.label, "600x900"),
+    }));
+  });
+const searchFilms = async (q: string) => {
+  const needle = q.toLowerCase();
+  return (await topFilms()).filter((f) => `${f.title} ${f.creator} ${f.genre}`.toLowerCase().includes(needle));
+};
+
+async function catalogue(aisle: Aisle, q: string): Promise<Item[]> {
+  if (aisle === "books") return q ? searchBooks(q) : trendingBooks();
+  if (aisle === "records") return q ? searchRecords(q) : trendingRecords();
+  return q ? searchFilms(q) : (await topFilms()).slice(0, 30);
 }
 
 // ---------------------------------------------------------------------------
@@ -194,11 +195,11 @@ app.get("/api/health", (c) => c.json({ ok: true, cached: cache.size }));
 app.get("/api/search", async (c) => {
   const aisle = c.req.query("aisle") as Aisle;
   if (!AISLES.includes(aisle)) return c.json({ error: "Unknown aisle" }, 400);
-  const q = clip(c.req.query("q"), 100) || FEATURED[aisle];
-  c.header("Cache-Control", "public, max-age=300");
+  const q = clip(c.req.query("q"), 100);
   try {
-    const items = await search(aisle, q);
-    return c.json({ aisle, q, items });
+    const items = await catalogue(aisle, q);
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json({ aisle, q, trending: !q, items });
   } catch (err) {
     console.error("[search]", err);
     return c.json({ error: "The shelves are stuck. Try again in a moment." }, 502);
@@ -219,8 +220,8 @@ app.post("/api/gifts", async (c) => {
     title: clip(body.item.title, 300) || "A mystery gift",
     creator: clip(body.item.creator, 200),
     year: clip(body.item.year, 10) || undefined,
+    genre: clip(body.item.genre, 60) || undefined,
     cover: safeUrl(body.item.cover),
-    url: safeUrl(body.item.url),
   };
   const gift: Gift = {
     id: newId(),
