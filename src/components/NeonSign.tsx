@@ -9,7 +9,7 @@ export default function NeonSign({ small = false }: { small?: boolean }) {
           </span>
         ))}
       </span>
-      {!small && <span className="neon__sub" aria-hidden="true">books · music · films</span>}
+      {!small && <span className="neon__sub" aria-hidden="true">books · records · films</span>}
     </div>
   );
 }

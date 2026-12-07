@@ -1,4 +1,5 @@
-import type { Aisle, Gift, Item } from "./types.ts";
+import type { Aisle, Gift, GiftItem } from "./types.ts";
+import type { Design } from "./wrap/parcel.ts";
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -7,15 +8,20 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export const searchAisle = (aisle: Aisle, q = "") =>
-  call<{ items: Item[] }>(`/api/search?aisle=${aisle}&q=${encodeURIComponent(q)}`).then((r) => r.items);
+export const searchStockroom = (aisle: Aisle, q: string) =>
+  call<{ items: GiftItem[] }>(`/api/search?aisle=${aisle}&q=${encodeURIComponent(q)}`).then((r) => r.items);
 
-export type NewGift = Pick<Gift, "item" | "wrap" | "tag">;
-export const createGift = (gift: NewGift) =>
+export const getItem = (id: string) => call<GiftItem>(`/api/item/${encodeURIComponent(id)}`);
+
+export const createGift = (g: { item: { id: string }; design: Design; tag: { to: string; from: string; note: string } }) =>
   call<{ id: string }>("/api/gifts", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(gift),
+    body: JSON.stringify({
+      item: g.item,
+      design: { paper: g.design.paper, ribbon: g.design.ribbon, tie: g.design.tie, stickers: g.design.stickers, seed: g.design.seed },
+      tag: g.tag,
+    }),
   });
 
 export const getGift = (id: string) => call<Gift>(`/api/gifts/${encodeURIComponent(id)}`);

@@ -1,155 +1,140 @@
 import { Hono } from "hono";
 import { getStore } from "@netlify/blobs";
+import catalogue from "../../src/data/catalogue.json" with { type: "json" };
+import { PAPERS } from "../../src/wrap/papers.ts";
+import { RIBBONS } from "../../src/wrap/ribbons.ts";
+import { STICKERS } from "../../src/wrap/stickers.ts";
 
-export type Aisle = "books" | "records" | "films";
+export type Aisle = "books" | "music" | "films";
 
-// A gift is the idea of a book, album or film: we keep its cover and details,
-// not access to the work itself.
-export type Item = {
+// A gift is the idea of a book, record or film: its cover, its details and
+// where to find it, not access to the work itself.
+export type GiftItem = {
   id: string;
   aisle: Aisle;
   title: string;
   creator: string;
-  year?: string;
+  year?: number;
   genre?: string;
-  cover?: string;
+  art: string; // cover url with {n} for the size
+  aspect: number;
+  link?: string;
+  note?: string; // our shelf-talker, for things from our shelves
 };
-
+export type Sticker = { id: string; x: number; y: number; r: number };
+export type GiftDesign = { paper: string; ribbon: string; tie: "cross" | "band" | "none"; stickers: Sticker[]; seed: number };
 export type Gift = {
   id: string;
-  item: Item;
-  wrap: { paper: string; bow: string };
+  item: GiftItem;
+  design: GiftDesign;
   tag: { to: string; from: string; note: string };
   createdAt: string;
   openedAt?: string;
 };
 
-const AISLES: Aisle[] = ["books", "records", "films"];
+const AISLES: Aisle[] = ["books", "music", "films"];
+const ITEMS = catalogue.items as Record<string, GiftItem>;
+const PAPER_IDS = new Set(PAPERS.map((p) => p.id as string));
+const RIBBON_IDS = new Set(RIBBONS.map((r) => r.id));
+const STICKER_IDS = new Set(STICKERS.map((s) => s.id as string));
+const TIES = new Set(["cross", "band", "none"]);
 
 // ---------------------------------------------------------------------------
-// Catalogue. Each aisle opens on what's trending right now; search goes
-// beyond it where a keyless source exists. The server is long-lived, so
-// upstream results are cached in memory across requests.
+// Special orders: anything not on our shelves, found in Apple's catalogue.
+// The server is long-lived, so lookups are cached in memory.
 // ---------------------------------------------------------------------------
-const cache = new Map<string, { at: number; items: Item[] }>();
+const cache = new Map<string, { at: number; value: unknown }>();
 const CACHE_MS = 1000 * 60 * 30;
-const CACHE_MAX = 500;
-
-async function cached(key: string, load: () => Promise<Item[]>) {
+async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.items;
-  const items = await load();
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
-  cache.set(key, { at: Date.now(), items });
-  return items;
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as T;
+  const value = await load();
+  if (cache.size >= 800) cache.delete(cache.keys().next().value!);
+  cache.set(key, { at: Date.now(), value });
+  return value;
 }
 
-async function fetchJSON(url: string) {
-  const res = await fetch(url, { headers: { "User-Agent": "apollo-gifts/0.2 (netlify unwrapped)" } });
-  if (!res.ok) throw new Error(`Upstream ${res.status} for ${new URL(url).host}`);
-  return res.json();
+async function itunes(path: string): Promise<any[]> {
+  const res = await fetch(`https://itunes.apple.com/${path}`, { headers: { "User-Agent": "apollo-gift-shop/1.0" } });
+  if (!res.ok) throw new Error(`Apple catalogue ${res.status}`);
+  return (await res.json()).results ?? [];
 }
 
-const resize = (url: string | undefined, size: string) => url?.replace(/\/\d+x\d+bb\./, `/${size}bb.`);
-const year = (s?: string) => (s ? String(s).slice(0, 4) : undefined);
+const artTemplate = (url?: string) => (url ? url.replace(/\/\d+x\d+bb\.\w+$/, "/{n}x{n}bb.jpg") : "");
+const cleanLink = (url?: string) => url?.replace(/\?.*$/, "");
+const JUNK = /summary|study guide|supersummary|workbook|conversation starters|trivia|karaoke|tribute|lullaby|in the style of/i;
 
-// Books: Open Library (trending this week, or search).
-function olBook(d: any): Item {
+// Cover proportions from the small thumbnail (a bounded box, so its shape is the cover's).
+async function aspectOf(art: string, fallback: number) {
+  if (!art) return fallback;
+  return cached(`aspect:${art}`, async () => {
+    try {
+      const buf = new Uint8Array(await (await fetch(art.replaceAll("{n}", "120"))).arrayBuffer());
+      let i = 2;
+      while (i < buf.length) {
+        if (buf[i] !== 0xff) break;
+        const m = buf[i + 1], len = (buf[i + 2] << 8) | buf[i + 3];
+        if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) {
+          const h = (buf[i + 5] << 8) | buf[i + 6], w = (buf[i + 7] << 8) | buf[i + 8];
+          return Math.round((w / h) * 1000) / 1000;
+        }
+        i += 2 + len;
+      }
+    } catch {
+      /* use the fallback */
+    }
+    return fallback;
+  });
+}
+
+async function toItem(r: any, aisle: Aisle): Promise<GiftItem | null> {
+  const appleId = String(aisle === "music" ? r.collectionId : r.trackId);
+  const title = (aisle === "music" ? r.collectionName : r.trackName) ?? "";
+  if (!appleId || !title || JUNK.test(title)) return null;
+  const art = artTemplate(r.artworkUrl100 ?? r.artworkUrl60);
   return {
-    id: `ol:${d.key}`,
-    aisle: "books",
-    title: d.title,
-    creator: d.author_name?.[0] ?? "Unknown author",
-    year: d.first_publish_year ? String(d.first_publish_year) : undefined,
-    cover: `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,
+    id: `x-${aisle[0]}-${appleId}`,
+    aisle,
+    title: title.replace(/\s*\((Unabridged|Deluxe Edition|Remastered)\)$/i, ""),
+    creator: r.artistName ?? "",
+    year: Number(String(r.releaseDate ?? "").slice(0, 4)) || undefined,
+    genre: r.primaryGenreName ?? r.genres?.find((g: string) => g !== "Books"),
+    art,
+    aspect: aisle === "music" ? 1 : await aspectOf(art, aisle === "films" ? 0.667 : 0.66),
+    link: cleanLink(r.collectionViewUrl ?? r.trackViewUrl),
   };
 }
-const trendingBooks = () =>
-  cached("books:trending", async () => {
-    const data = await fetchJSON("https://openlibrary.org/trending/weekly.json?limit=40");
-    return (data.works ?? []).filter((d: any) => d.cover_i).slice(0, 30).map(olBook);
-  });
-const searchBooks = (q: string) =>
-  cached(`books:${q}`, async () => {
-    const u = new URL("https://openlibrary.org/search.json");
-    u.searchParams.set("q", q);
-    u.searchParams.set("limit", "30");
-    u.searchParams.set("fields", "key,title,author_name,first_publish_year,cover_i");
-    const data = await fetchJSON(u.toString());
-    return (data.docs ?? []).filter((d: any) => d.cover_i).map(olBook);
-  });
 
-// Music: Apple Music most-played albums, or iTunes album search.
-const trendingRecords = () =>
-  cached("records:trending", async () => {
-    const data = await fetchJSON("https://rss.marketingtools.apple.com/api/v2/us/music/most-played/30/albums.json");
-    return (data.feed?.results ?? []).map((r: any) => ({
-      id: `am:${r.id}`,
-      aisle: "records" as const,
-      title: r.name,
-      creator: r.artistName ?? "",
-      year: year(r.releaseDate),
-      genre: r.genres?.find((g: any) => g.name !== "Music")?.name,
-      cover: resize(r.artworkUrl100, "600x600"),
-    }));
+async function search(aisle: Aisle, q: string): Promise<GiftItem[]> {
+  return cached(`search:${aisle}:${q.toLowerCase()}`, async () => {
+    const term = encodeURIComponent(q);
+    let results: any[];
+    if (aisle === "books") results = await itunes(`search?country=us&media=ebook&entity=ebook&limit=24&term=${term}`);
+    else if (aisle === "music") results = await itunes(`search?country=us&media=music&entity=album&limit=24&term=${term}`);
+    // Apple's film search is gone; the general search still turns up feature films.
+    else results = (await itunes(`search?country=us&media=all&limit=50&term=${term}`)).filter((r) => r.kind === "feature-movie");
+    const items = await Promise.all(results.slice(0, 18).map((r) => toItem(r, aisle)));
+    return items.filter((x): x is GiftItem => !!x);
   });
-const searchRecords = (q: string) =>
-  cached(`records:${q}`, async () => {
-    const u = new URL("https://itunes.apple.com/search");
-    u.searchParams.set("term", q);
-    u.searchParams.set("limit", "30");
-    u.searchParams.set("media", "music");
-    u.searchParams.set("entity", "album");
-    const data = await fetchJSON(u.toString());
-    return (data.results ?? []).map((r: any) => ({
-      id: `am:${r.collectionId}`,
-      aisle: "records" as const,
-      title: r.collectionName,
-      creator: r.artistName ?? "",
-      year: year(r.releaseDate),
-      genre: r.primaryGenreName,
-      cover: resize(r.artworkUrl100, "600x600"),
-    }));
-  });
+}
 
-// Films: the iTunes top movies chart. iTunes movie search returns nothing,
-// so searching films filters the top 100 instead.
-const topFilms = () =>
-  cached("films:top", async () => {
-    const data = await fetchJSON("https://itunes.apple.com/us/rss/topmovies/limit=100/json");
-    return (data.feed?.entry ?? []).map((e: any) => ({
-      id: `it:${e.id?.attributes?.["im:id"]}`,
-      aisle: "films" as const,
-      title: e["im:name"]?.label ?? "",
-      creator: e["im:artist"]?.label ?? "",
-      year: year(e["im:releaseDate"]?.label),
-      genre: e.category?.attributes?.label,
-      cover: resize(e["im:image"]?.at(-1)?.label, "600x900"),
-    }));
+async function lookupItem(id: string): Promise<GiftItem | null> {
+  if (ITEMS[id]) return ITEMS[id];
+  const m = id.match(/^x-([bmf])-(\d{4,15})$/);
+  if (!m) return null;
+  const aisle = ({ b: "books", m: "music", f: "films" } as const)[m[1] as "b" | "m" | "f"];
+  return cached(`item:${id}`, async () => {
+    const [r] = await itunes(`lookup?country=us&id=${m[2]}`);
+    return r ? toItem(r, aisle) : null;
   });
-const searchFilms = async (q: string) => {
-  const needle = q.toLowerCase();
-  return (await topFilms()).filter((f) => `${f.title} ${f.creator} ${f.genre}`.toLowerCase().includes(needle));
-};
-
-async function catalogue(aisle: Aisle, q: string): Promise<Item[]> {
-  if (aisle === "books") return q ? searchBooks(q) : trendingBooks();
-  if (aisle === "records") return q ? searchRecords(q) : trendingRecords();
-  return q ? searchFilms(q) : (await topFilms()).slice(0, 30);
 }
 
 // ---------------------------------------------------------------------------
-// Gift storage: Netlify Blobs in production, in-memory when Blobs is not
-// configured (plain local dev without `netlify dev`).
+// Gift storage: Netlify Blobs in production, in memory for plain local dev.
 // ---------------------------------------------------------------------------
-type GiftStore = {
-  get(id: string): Promise<Gift | null>;
-  set(id: string, gift: Gift): Promise<void>;
-};
-
+type GiftStore = { get(id: string): Promise<Gift | null>; set(id: string, gift: Gift): Promise<void> };
 const memory = new Map<string, Gift>();
 let store: GiftStore | null = null;
-
 function gifts(): GiftStore {
   if (store) return store;
   try {
@@ -178,12 +163,21 @@ function newId(len = 8) {
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
-const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const safeUrl = (v: unknown) => {
-  const s = clip(v, 500);
-  return /^https:\/\//.test(s) ? s : undefined;
-};
-const ASSET = /^\/assets\/(wrap|paper|decor)\/[\w.-]+$/;
+const clip = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+const num = (v: unknown, lo: number, hi: number, dflt: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+
+function cleanDesign(d: any): GiftDesign | string {
+  if (!d || typeof d !== "object") return "Wrap it first.";
+  if (!PAPER_IDS.has(d.paper)) return "We don't stock that paper.";
+  if (!RIBBON_IDS.has(d.ribbon)) return "We don't stock that ribbon.";
+  if (!TIES.has(d.tie)) return "Pick how the ribbon's tied.";
+  const stickers: Sticker[] = [];
+  for (const s of Array.isArray(d.stickers) ? d.stickers.slice(0, 14) : []) {
+    if (!s || !STICKER_IDS.has(s.id)) continue;
+    stickers.push({ id: s.id, x: num(s.x, 0, 1, 0.5), y: num(s.y, 0, 1, 0.5), r: Math.round(num(s.r, -360, 360, 0)) });
+  }
+  return { paper: d.paper, ribbon: d.ribbon, tie: d.tie, stickers, seed: Math.round(num(d.seed, 1, 1e9, 1)) };
+}
 
 // ---------------------------------------------------------------------------
 // Routes
@@ -196,42 +190,48 @@ app.get("/api/search", async (c) => {
   const aisle = c.req.query("aisle") as Aisle;
   if (!AISLES.includes(aisle)) return c.json({ error: "Unknown aisle" }, 400);
   const q = clip(c.req.query("q"), 100);
+  if (q.length < 2) return c.json({ aisle, q, items: [] });
   try {
-    const items = await catalogue(aisle, q);
-    c.header("Cache-Control", "public, max-age=300");
-    return c.json({ aisle, q, trending: !q, items });
+    const items = await search(aisle, q);
+    c.header("Cache-Control", "public, max-age=600");
+    return c.json({ aisle, q, items });
   } catch (err) {
     console.error("[search]", err);
-    return c.json({ error: "The shelves are stuck. Try again in a moment." }, 502);
+    return c.json({ error: "The stockroom's busy. Try again in a minute." }, 502);
+  }
+});
+
+app.get("/api/item/:id", async (c) => {
+  try {
+    const item = await lookupItem(c.req.param("id"));
+    if (!item) return c.json({ error: "We couldn't find that one." }, 404);
+    c.header("Cache-Control", "public, max-age=3600");
+    return c.json(item);
+  } catch (err) {
+    console.error("[item]", err);
+    return c.json({ error: "The stockroom's busy. Try again in a minute." }, 502);
   }
 });
 
 app.post("/api/gifts", async (c) => {
   const body = await c.req.json().catch(() => null);
-  if (!body?.item || !AISLES.includes(body.item.aisle)) return c.json({ error: "Pick something to wrap first." }, 400);
+  const id = clip(body?.item?.id, 40);
+  let item: GiftItem | null = null;
+  try {
+    item = await lookupItem(id);
+  } catch (err) {
+    console.error("[gift item]", err);
+    return c.json({ error: "We couldn't check that one in the stockroom. Try again." }, 502);
+  }
+  if (!item) return c.json({ error: "Pick something to wrap first." }, 400);
+  const design = cleanDesign(body?.design);
+  if (typeof design === "string") return c.json({ error: design }, 400);
 
-  const paper = clip(body.wrap?.paper, 200);
-  const bow = clip(body.wrap?.bow, 200);
-  if (!ASSET.test(paper) || !ASSET.test(bow)) return c.json({ error: "Unknown paper or bow." }, 400);
-
-  const item: Item = {
-    id: clip(body.item.id, 200),
-    aisle: body.item.aisle,
-    title: clip(body.item.title, 300) || "A mystery gift",
-    creator: clip(body.item.creator, 200),
-    year: clip(body.item.year, 10) || undefined,
-    genre: clip(body.item.genre, 60) || undefined,
-    cover: safeUrl(body.item.cover),
-  };
   const gift: Gift = {
     id: newId(),
     item,
-    wrap: { paper, bow },
-    tag: {
-      to: clip(body.tag?.to, 60),
-      from: clip(body.tag?.from, 60),
-      note: clip(body.tag?.note, 280),
-    },
+    design,
+    tag: { to: clip(body?.tag?.to, 24), from: clip(body?.tag?.from, 24), note: clip(body?.tag?.note, 280) },
     createdAt: new Date().toISOString(),
   };
   await gifts().set(gift.id, gift);
@@ -240,7 +240,7 @@ app.post("/api/gifts", async (c) => {
 
 app.get("/api/gifts/:id", async (c) => {
   const gift = await gifts().get(c.req.param("id"));
-  if (!gift) return c.json({ error: "We couldn't find that gift." }, 404);
+  if (!gift) return c.json({ error: "We couldn't find that gift. Check the link?" }, 404);
   return c.json(gift);
 });
 
