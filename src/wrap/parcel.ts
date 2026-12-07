@@ -8,7 +8,9 @@ import { paperLight } from "./light.ts";
 import { RIBBONS, ribbonById, isString, bandStrip, bow, bowPath, drawBow, drawBand, dropShadow, stripPath, tagGeometry, drawTag, type Tie, type SP } from "./ribbons.ts";
 import { stickerById, stickerCanvas, type PlacedSticker, type StickerId } from "./stickers.ts";
 import { drawUnder, drawVinyl } from "./under.ts";
-import { seeded, makeCanvas, valueNoise, type Rand } from "./rand.ts";
+import { seeded, makeCanvas, valueNoise } from "./rand.ts";
+import { crumple, drawScrap, stepScrap, type Scrap } from "./scrap.ts";
+import { LIGHT } from "./light.ts";
 
 export type Medium = "books" | "music" | "films";
 export type Design = {
@@ -26,22 +28,12 @@ export type Sound = "tear" | "swish" | "pop" | "rustle" | "untie";
 export const DEFAULT_DESIGN: Design = { paper: "apollo", ribbon: "cranberry", tie: "cross", stickers: [], to: "", from: "", seed: 1 };
 
 type Pt = [number, number];
-type Piece = {
-  canvas: HTMLCanvasElement; // front, in device px
-  back: HTMLCanvasElement;
-  x: number; // centre, units
-  y: number;
-  vx: number;
-  vy: number;
-  rot: number;
-  vr: number;
-  flip: number; // 0..1, 0.5 = edge on
-  vf: number;
-  scale: number;
-  life: number;
-  showBack: boolean;
-};
 type Tear = { poly: Pt[]; seed: number };
+
+// The torn strip is drawn in its own frame: half its height, and how far its
+// rounded ends reach past where the tear started and stopped (parcel units).
+const STRIP_HALF = 80;
+const STRIP_CAP = 60;
 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const easeIn = (t: number) => Math.pow(Math.min(1, Math.max(0, t)), 2.2);
@@ -93,7 +85,9 @@ export class Parcel {
   private grid: Uint8Array = new Uint8Array(0);
   private gw = 40;
   private gh = 60;
-  private pieces: Piece[] = [];
+  private scraps: Scrap[] = [];
+  private texA: HTMLCanvasElement | null = null;
+  private texB: HTMLCanvasElement | null = null;
   private active: { s: Pt; p: Pt; seed: number } | null = null;
   private clearT = 0;
   private openT = 0;
@@ -321,7 +315,7 @@ export class Parcel {
       ctx.restore();
       if (this.active) {
         this.drawActiveRim(ctx);
-        this.drawFlap(ctx);
+        this.drawCurl(ctx);
       }
     }
 
@@ -330,7 +324,7 @@ export class Parcel {
     // a sticker being dragged floats above everything
     if (this.drag) this.drawSticker(ctx, this.design.stickers[this.drag.i], 0, 0, true);
 
-    for (const p of this.pieces) this.drawPiece(ctx, p);
+    for (const sc of this.scraps) drawScrap(ctx, sc, this.u);
   }
 
   private drawRibbon(ctx: CanvasRenderingContext2D) {
@@ -423,60 +417,156 @@ export class Parcel {
     return [...left, ...endCap, ...right.reverse(), ...startCap];
   }
 
+  // The pull from s to p: the paper rolls back over a small curl (radius R) at
+  // the tear front, so the front sits a little past halfway: the curl uses up
+  // pi*R of the strip, and the loose end has to reach the pointer.
+  private curlOf(s: Pt, p: Pt) {
+    const dx = p[0] - s[0], dy = p[1] - s[1];
+    const L = Math.hypot(dx, dy);
+    const d: Pt = L > 0 ? [dx / L, dy / L] : [1, 0];
+    const R = Math.max(4, Math.min(26, L * 0.13));
+    return { L, d, R, tF: (L + Math.PI * R) / 2, ang: Math.atan2(d[1], d[0]) };
+  }
+
   private activePoly(): Pt[] {
     const a = this.active!;
-    const f: Pt = [(a.s[0] + a.p[0]) / 2, (a.s[1] + a.p[1]) / 2];
-    return this.tearPoly(a.s, f, a.seed);
+    const c = this.curlOf(a.s, a.p);
+    return this.tearPoly(a.s, [a.s[0] + c.d[0] * c.tF, a.s[1] + c.d[1] * c.tF], a.seed);
   }
 
-  // Reflection across the fold: the line through f, perpendicular to the pull.
-  private foldMatrix(s: Pt, p: Pt): DOMMatrix {
-    const dx = p[0] - s[0], dy = p[1] - s[1];
-    const L = Math.hypot(dx, dy) || 1;
-    const nx = dx / L, ny = dy / L;
-    const fx = ((s[0] + p[0]) / 2) * this.u, fy = ((s[1] + p[1]) / 2) * this.u;
-    const d = nx * fx + ny * fy;
-    return new DOMMatrix([1 - 2 * nx * nx, -2 * nx * ny, -2 * nx * ny, 1 - 2 * ny * ny, 2 * d * nx, 2 * d * ny]);
+  // The torn strip in its own frame (x along the pull from s, y across it),
+  // print side up, with white fibres along its torn edges.
+  private stripTex(into: HTMLCanvasElement | null, s: Pt, ang: number, poly: Pt[], x0: number, x1: number): HTMLCanvasElement {
+    const u = this.u;
+    const w = Math.max(2, Math.ceil((x1 - x0) * u)), h = Math.ceil(STRIP_HALF * 2 * u);
+    const c = into && into.width >= w && into.height === h ? into : makeCanvas(w, h);
+    const ctx = c.getContext("2d")!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.save();
+    ctx.translate(-x0 * u, STRIP_HALF * u);
+    ctx.rotate(-ang);
+    ctx.translate(-s[0] * u, -s[1] * u);
+    const path = this.polyPath(poly);
+    ctx.clip(path);
+    ctx.drawImage(this.buildPaper(), 0, 0);
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.strokeStyle = paperById(this.design.paper).edge;
+    ctx.lineWidth = 5 * u;
+    ctx.lineJoin = "round";
+    ctx.stroke(path);
+    ctx.restore();
+    return c;
   }
 
-  // The torn-back strip, showing the plain side of the paper.
-  private drawFlap(ctx: CanvasRenderingContext2D) {
+  // The plain side of a piece, with the print showing faintly through.
+  private backOf(front: HTMLCanvasElement, into: HTMLCanvasElement | null): HTMLCanvasElement {
+    const c = into && into.width === front.width && into.height === front.height ? into : makeCanvas(front.width, front.height);
+    const ctx = c.getContext("2d")!;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(front, 0, 0);
+    ctx.globalCompositeOperation = "source-in";
+    ctx.fillStyle = paperById(this.design.paper).back;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.globalAlpha = 0.13;
+    ctx.drawImage(front, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    return c;
+  }
+
+  // Draw the strip's columns from t = tsA down to t = tsB (strip units) so that
+  // tsA lands at xoA and tsB at xoB: the strip is turned over, so it runs backwards.
+  private mirrorDraw(fc: CanvasRenderingContext2D, tex: HTMLCanvasElement, x0: number, tsA: number, tsB: number, xoA: number, xoB: number) {
+    const u = this.u;
+    const sw = (tsA - tsB) * u, dw = (xoB - xoA) * u;
+    if (sw <= 0.01 || dw <= 0.01) return;
+    fc.save();
+    fc.translate(xoB * u, 0);
+    fc.scale(-dw / sw, 1);
+    fc.drawImage(tex, (tsB - x0) * u, 0, sw, tex.height, 0, -STRIP_HALF * u, sw, tex.height);
+    fc.restore();
+  }
+
+  // The strip being pulled back: it curls up at the tear front and lies back
+  // over the paper, plain side up, out to the pointer.
+  private drawCurl(ctx: CanvasRenderingContext2D) {
     const a = this.active!;
-    if (Math.hypot(a.p[0] - a.s[0], a.p[1] - a.s[1]) < 4) return;
-    const def = paperById(this.design.paper);
+    const { L, R, tF, ang } = this.curlOf(a.s, a.p);
+    if (L < 4) return;
+    const u = this.u;
+    const x0 = -STRIP_CAP;
+    const maxLen = Math.hypot(this.Wu, this.Hu) + STRIP_CAP * 2 + 40;
+    this.texA = this.stripTex(this.texA, a.s, ang, this.activePoly(), x0, maxLen);
+    this.texB = this.backOf(this.texA, this.texB);
+    const tex = this.texB;
+
     if (!this.scratch || this.scratch.width !== this.cw || this.scratch.height !== this.ch) this.scratch = makeCanvas(this.cw, this.ch);
-    const c = this.scratch;
-    const fc = c.getContext("2d")!;
+    const fc = this.scratch.getContext("2d")!;
     fc.setTransform(1, 0, 0, 1, 0, 0);
     fc.globalCompositeOperation = "source-over";
-    fc.clearRect(0, 0, c.width, c.height);
-    fc.save();
-    fc.translate(this.ox, this.oy);
-    fc.setTransform(fc.getTransform().multiply(this.foldMatrix(a.s, a.p)));
-    fc.clip(this.polyPath(this.activePoly()));
-    fc.drawImage(this.buildPaper(), 0, 0);
-    fc.restore();
+    fc.clearRect(0, 0, this.cw, this.ch);
+    fc.translate(this.ox + a.s[0] * u, this.oy + a.s[1] * u);
+    fc.rotate(ang);
+
+    // the flat part, lying back over the paper: t runs from the curl to the loose end
+    const flat = tF - Math.PI * R;
+    this.mirrorDraw(fc, tex, x0, flat, x0, tF, L - x0);
+    // the curl: the upper half of a roll, sliced finely
+    const lt = LIGHT[0] * Math.cos(ang) + LIGHT[1] * Math.sin(ang), lz = LIGHT[2];
+    const hn = Math.hypot(LIGHT[0], LIGHT[1], LIGHT[2] + 1);
+    const ht = lt / hn, hz = (LIGHT[2] + 1) / hn;
+    const N = Math.max(8, Math.ceil((R * u) / 1.2));
+    const shades: { x0: number; x1: number; k: number }[] = [];
+    for (let k = 0; k < N; k++) {
+      const f0 = Math.PI / 2 + ((Math.PI / 2) * k) / N, f1 = Math.PI / 2 + ((Math.PI / 2) * (k + 1)) / N;
+      const xo0 = tF - R * Math.sin(f0), xo1 = tF - R * Math.sin(f1);
+      this.mirrorDraw(fc, tex, x0, tF - R * f0, tF - R * f1, xo0, xo1 + 0.5 / u);
+      const fm = (f0 + f1) / 2;
+      const nt = -Math.sin(fm), nz = -Math.cos(fm);
+      const spec = Math.max(0, Math.pow(Math.max(0, nt * ht + nz * hz), 14) - Math.pow(hz, 14)) * 0.9;
+      const lit = Math.max(0.12, nt * lt + nz * lz) / lz + spec;
+      shades.push({ x0: xo0, x1: xo1 + 0.5 / u, k: lit });
+    }
     fc.globalCompositeOperation = "source-atop";
-    fc.fillStyle = def.back;
-    fc.fillRect(0, 0, this.cw, this.ch);
-    // curl shading: darker near the fold, lifting away from it
-    const fx = this.ox + ((a.s[0] + a.p[0]) / 2) * this.u, fy = this.oy + ((a.s[1] + a.p[1]) / 2) * this.u;
-    const px = this.ox + a.p[0] * this.u, py = this.oy + a.p[1] * this.u;
-    const g = fc.createLinearGradient(fx, fy, px, py);
-    g.addColorStop(0, "rgba(60,40,20,0.32)");
-    g.addColorStop(0.12, "rgba(255,255,255,0.35)");
-    g.addColorStop(0.5, "rgba(0,0,0,0.04)");
-    g.addColorStop(1, "rgba(0,0,0,0.1)");
+    for (const sh of shades) {
+      fc.fillStyle = sh.k < 1 ? `rgba(45,28,12,${Math.min(0.6, (1 - sh.k) * 0.7)})` : `rgba(255,255,255,${Math.min(0.6, (sh.k - 1) * 0.8)})`;
+      fc.fillRect(sh.x0 * u, -STRIP_HALF * u, (sh.x1 - sh.x0) * u, STRIP_HALF * 2 * u);
+    }
+    // where the flat part leaves the top of the curl, and a soft fall-off along it
+    const g = fc.createLinearGradient(tF * u, 0, (L - x0) * u, 0);
+    g.addColorStop(0, "rgba(255,255,255,0.28)");
+    g.addColorStop(0.06, "rgba(255,255,255,0)");
+    g.addColorStop(1, "rgba(40,25,10,0.08)");
     fc.fillStyle = g;
-    fc.fillRect(0, 0, this.cw, this.ch);
+    fc.fillRect(tF * u, -STRIP_HALF * u, (L - x0 - tF) * u, STRIP_HALF * 2 * u);
     fc.globalCompositeOperation = "source-over";
+
+    // the roll overhangs the hole: a soft shadow on what's inside, just under its edge
+    ctx.save();
+    ctx.clip(this.polyPath(this.activePoly()));
+    ctx.translate(a.s[0] * u, a.s[1] * u);
+    ctx.rotate(ang);
+    const og = ctx.createLinearGradient((tF - R - 16) * u, 0, (tF - R + 2) * u, 0);
+    og.addColorStop(0, "rgba(30,15,5,0)");
+    og.addColorStop(1, "rgba(30,15,5,0.38)");
+    ctx.fillStyle = og;
+    ctx.fillRect((tF - R - 16) * u, -STRIP_HALF * u, 18 * u, STRIP_HALF * 2 * u);
+    ctx.restore();
+
+    // lifted off the paper, so it casts a shadow down and away from the light
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.shadowColor = "rgba(30,15,5,0.35)";
-    ctx.shadowBlur = 10 * this.u;
-    ctx.shadowOffsetX = 4 * this.u;
-    ctx.shadowOffsetY = 8 * this.u;
-    ctx.drawImage(c, 0, 0);
+    ctx.shadowColor = "rgba(30,15,5,0.38)";
+    ctx.shadowBlur = (6 + R * 0.5) * u;
+    ctx.shadowOffsetX = (2 + R * 0.35) * u;
+    ctx.shadowOffsetY = (3 + R * 0.6) * u;
+    ctx.drawImage(this.scratch, 0, 0);
     ctx.restore();
   }
 
@@ -547,134 +637,120 @@ export class Parcel {
     return this.grid[gy * this.gw + gx] === 1;
   }
 
-  // A torn-off piece of paper as a sprite. With `m` (the fold), the piece starts
-  // exactly where the folded-back flap was, plain side up.
-  private makePiece(poly: Pt[], m: DOMMatrix | null, vx: number, vy: number, showBack: boolean): Piece | null {
+  // A torn piece becomes a scrap that crumples and lands on the table beside the
+  // gift. With no room on the table (a narrow screen), it goes off the edge.
+  private addScrap(front: HTMLCanvasElement, flat: HTMLCanvasElement, at: Pt, rot: number, side: number, near: number, seed: number, delay = 0, dur = 0.6) {
     const u = this.u;
-    const place = (pt: Pt): Pt => {
-      if (!m) return pt;
-      const px = pt[0] * u, py = pt[1] * u;
-      return [(m.a * px + m.c * py + m.e) / u, (m.b * px + m.d * py + m.f) / u];
-    };
-    const P = poly.map(place);
-    const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
-    let x0 = Math.min(...xs) - 6, y0 = Math.min(...ys) - 6, x1 = Math.max(...xs) + 6, y1 = Math.max(...ys) + 6;
-    if (!m) {
-      x0 = Math.max(x0, -6);
-      y0 = Math.max(y0, -6);
-      x1 = Math.min(x1, this.Wu + 6);
-      y1 = Math.min(y1, this.Hu + 6);
-    }
-    const w = (x1 - x0) * u, h = (y1 - y0) * u;
-    if (w < 2 || h < 2) return null;
-    const def = paperById(this.design.paper);
-    const front = makeCanvas(w, h);
-    const fc = front.getContext("2d")!;
-    fc.translate(-x0 * u, -y0 * u);
-    if (m) fc.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-    fc.clip(this.polyPath(poly));
-    fc.drawImage(this.buildPaper(), 0, 0);
-    fc.setTransform(1, 0, 0, 1, 0, 0);
-    const back = makeCanvas(w, h);
-    const bc = back.getContext("2d")!;
-    bc.drawImage(front, 0, 0);
-    bc.globalCompositeOperation = "source-in";
-    bc.fillStyle = def.back;
-    bc.fillRect(0, 0, w, h);
-    const g = bc.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, "rgba(255,255,255,0.25)");
-    g.addColorStop(1, "rgba(0,0,0,0.12)");
-    bc.globalCompositeOperation = "source-atop";
-    bc.fillStyle = g;
-    bc.fillRect(0, 0, w, h);
-    return {
-      canvas: front,
-      back,
-      x: (x0 + x1) / 2,
-      y: (y0 + y1) / 2,
-      vx,
-      vy,
-      rot: 0,
-      vr: (Math.random() - 0.5) * 2.4,
-      flip: 0,
-      vf: 0.9 + Math.random() * 0.8,
-      scale: 1,
+    const r = seeded(seed);
+    const leftRoom = this.ox / u, rightRoom = (this.cw - this.ox) / u - this.Wu;
+    const room = side > 0 ? rightRoom : leftRoom;
+    // scrunched up small: a long strip crumples to a fraction of its length
+    const sx = Math.min(0.38, (Math.max(100, this.Wu * 0.33) * u) / front.width);
+    const sy = Math.min(0.72, Math.max(0.42, sx * 1.5), (Math.max(90, this.Hu * 0.3) * u) / front.height);
+    const crumpled = crumple(front, paperById(this.design.paper).back, seed, u, sx, sy);
+    const cwU = crumpled.width / u;
+    const leave = room < cwU * 0.6;
+    const x1 = leave
+      ? side > 0
+        ? this.Wu + room + cwU
+        : -room - cwU
+      : side > 0
+        ? this.Wu + Math.min(room - cwU * 0.45, cwU * 0.5 + 12 + r() * Math.max(0, room - cwU - 20))
+        : -Math.min(room - cwU * 0.45, cwU * 0.5 + 12 + r() * Math.max(0, room - cwU - 20));
+    const y1 = Math.max(cwU * 0.3, Math.min(this.Hu - cwU * 0.3, near + (r() - 0.5) * 120));
+    this.scraps.push({
+      flat,
+      crumpled,
+      fw: flat.width,
+      fh: flat.height,
+      x0: at[0],
+      y0: at[1],
+      r0: rot,
+      x1,
+      y1: leave ? y1 + 60 : y1,
+      r1: rot + (r() - 0.5) * 1.6,
+      t: 0,
+      delay,
+      dur,
+      leave,
       life: 1,
-      showBack,
-    };
-  }
-
-  private drawPiece(ctx: CanvasRenderingContext2D, p: Piece) {
-    const u = this.u;
-    const f = Math.cos(p.flip * Math.PI);
-    const img = (f < 0) !== p.showBack ? p.back : p.canvas;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6));
-    ctx.translate(p.x * u, p.y * u);
-    ctx.rotate(p.rot);
-    ctx.scale(p.scale, p.scale * Math.max(0.04, Math.abs(f)));
-    ctx.shadowColor = "rgba(30,15,5,0.3)";
-    ctx.shadowBlur = 14 * u;
-    ctx.shadowOffsetX = 8 * u;
-    ctx.shadowOffsetY = 16 * u;
-    ctx.drawImage(img, -img.width / 2, -img.height / 2);
-    ctx.restore();
+    });
   }
 
   private commitActive() {
     const a = this.active!;
     this.active = null;
-    const L = Math.hypot(a.p[0] - a.s[0], a.p[1] - a.s[1]);
-    if (L < 16) {
+    const c = this.curlOf(a.s, a.p);
+    if (c.L < 16) {
       this.draw();
       return;
     }
-    // Letting go rips the strip away along most of the pull, not just up to the fold.
-    const dx = (a.p[0] - a.s[0]) / L, dy = (a.p[1] - a.s[1]) / L;
-    const f: Pt = [a.s[0] + (a.p[0] - a.s[0]) * 0.9, a.s[1] + (a.p[1] - a.s[1]) * 0.9];
-    const poly = this.tearPoly(a.s, f, a.seed);
-    const flap = this.tearPoly(a.s, [(a.s[0] + a.p[0]) / 2, (a.s[1] + a.p[1]) / 2], a.seed);
-    const piece = this.makePiece(flap, this.foldMatrix(a.s, a.p), dx * 900, dy * 900 - 120, true);
-    if (piece) this.pieces.push(piece);
-    const rest = this.makePiece(poly, null, dx * 1100, dy * 1100 - 80, false);
-    if (rest) {
-      rest.life = 0.9;
-      this.pieces.push(rest);
-    }
+    // Yanking it free rips it a little further than the curl had got to.
+    const reach = Math.max(c.tF, c.L * 0.85);
+    const poly = this.tearPoly(a.s, [a.s[0] + c.d[0] * reach, a.s[1] + c.d[1] * reach], a.seed);
+
+    // the strip, where the flap was, plain side up, about to crumple
+    const x0 = -STRIP_CAP, x1 = reach + STRIP_CAP;
+    const front = this.stripTex(null, a.s, c.ang, poly, x0, x1);
+    const back = this.backOf(front, null);
+    const flat = makeCanvas(back.width, back.height);
+    const fctx = flat.getContext("2d")!;
+    fctx.translate(back.width, 0);
+    fctx.scale(-1, 1);
+    fctx.drawImage(back, 0, 0);
+    const mid = c.L - (x0 + x1) / 2;
+    const at: Pt = [a.s[0] + c.d[0] * mid, a.s[1] + c.d[1] * mid];
+    const side = a.p[0] > this.Wu / 2 ? 1 : a.p[0] < this.Wu / 2 ? -1 : c.d[0] >= 0 ? 1 : -1;
+    this.addScrap(front, flat, at, c.ang, side, a.p[1], a.seed);
+
     const tear = { poly, seed: a.seed };
     this.tears.push(tear);
     if (this.paper) this.applyTear(this.paper.getContext("2d")!, tear);
     this.cover(poly);
-    this.o.onSound?.("tear", Math.min(1, L / 300));
-    this.lastDir = [dx, dy];
+    this.o.onSound?.("tear", Math.min(1, c.L / 300));
+    this.lastDir = c.d;
     if (this.revealed() > 0.45 || this.tears.length >= 4) this.clearAll();
     else this.o.onHint?.("keep going, tear it all off");
     this.animate();
   }
   private lastDir: Pt = [0.6, 0.8];
 
-  // Whatever paper is left comes away in two pieces.
+  // Whatever paper is left comes away in three pieces that crumple onto the table.
   private clearAll() {
     if (this.phase === "clearing" || this.phase === "open") return;
+    const u = this.u;
     const [dx, dy] = this.lastDir;
     const nx = -dy, ny = dx;
     const cx = this.Wu / 2, cy = this.Hu / 2;
     const R = Math.hypot(this.Wu, this.Hu);
+    const ext = Math.abs(nx) * this.Wu + Math.abs(ny) * this.Hu;
     const r = seeded(this.design.seed + this.tears.length * 31);
-    const seam: Pt[] = [];
-    for (let t = -R; t <= R; t += 6) seam.push([cx + nx * t + dx * (r() - 0.5) * 8, cy + ny * t + dy * (r() - 0.5) * 8]);
-    const halfA: Pt[] = [...seam, [cx + nx * R + dx * R, cy + ny * R + dy * R], [cx - nx * R + dx * R, cy - ny * R + dy * R]];
-    const halfB: Pt[] = [...seam, [cx + nx * R - dx * R, cy + ny * R - dy * R], [cx - nx * R - dx * R, cy - ny * R - dy * R]];
-    for (const [poly, s] of [
-      [halfA, 1],
-      [halfB, -1],
-    ] as const) {
-      const p = this.makePiece(poly as Pt[], null, (dx * 700 + nx * 260 * s) * 1, (dy * 700 + ny * 260 * s) * 1 - 100, false);
-      if (p) {
-        p.vf = 0.35 + Math.random() * 0.3;
-        p.vr = s * (0.8 + Math.random() * 0.6);
-        this.pieces.push(p);
-      }
+    const seam = (o: number): Pt[] => {
+      const pts: Pt[] = [];
+      for (let t = -R; t <= R; t += 5) pts.push([cx + dx * t + nx * (o + (r() - 0.5) * 7), cy + dy * t + ny * (o + (r() - 0.5) * 7)]);
+      return pts;
+    };
+    const cuts = [-R, -ext / 6, ext / 6, R].map((o) => (Math.abs(o) === R ? null : seam(o)));
+    const line = (o: number): Pt[] => [
+      [cx - dx * R + nx * o, cy - dy * R + ny * o],
+      [cx + dx * R + nx * o, cy + dy * R + ny * o],
+    ];
+    const paper = this.buildPaper();
+    for (let i = 0; i < 3; i++) {
+      const lo = cuts[i] ?? line(-R), hi = cuts[i + 1] ?? line(R);
+      const poly: Pt[] = [...lo, ...[...hi].reverse()];
+      // the piece, print side up, in the parcel's own frame (clipped to the parcel)
+      const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+      const bx0 = Math.max(-4, Math.min(...xs)), by0 = Math.max(-4, Math.min(...ys));
+      const bx1 = Math.min(this.Wu + 4, Math.max(...xs)), by1 = Math.min(this.Hu + 4, Math.max(...ys));
+      if (bx1 - bx0 < 4 || by1 - by0 < 4) continue;
+      const front = makeCanvas((bx1 - bx0) * u, (by1 - by0) * u);
+      const fctx = front.getContext("2d")!;
+      fctx.translate(-bx0 * u, -by0 * u);
+      fctx.clip(this.polyPath(poly));
+      fctx.drawImage(paper, 0, 0);
+      const side = i === 0 ? (nx >= 0 ? -1 : 1) : i === 2 ? (nx >= 0 ? 1 : -1) : dx >= 0 ? 1 : -1;
+      this.addScrap(front, front, [(bx0 + bx1) / 2, (by0 + by1) / 2], 0, side, (by0 + by1) / 2, this.design.seed * 13 + i, i * 0.09, 0.75);
     }
     this.phase = "clearing";
     this.clearT = 0;
@@ -915,7 +991,7 @@ export class Parcel {
           this.active = { s, p, seed };
           this.commitActive();
         }
-        this.pieces = [];
+        for (const sc of this.scraps) sc.t = 1; // already landed
       }
       if (state === "open") {
         this.phase = "open";
@@ -930,7 +1006,7 @@ export class Parcel {
     this.slack = 0;
     this.tug = [0, 0];
     this.tears = [];
-    this.pieces = [];
+    this.scraps = [];
     this.active = null;
     this.vinyl = 0;
     this.openT = 0;
@@ -1002,18 +1078,8 @@ export class Parcel {
       }
       more = true;
     }
-    for (const p of this.pieces) {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vy += 900 * dt;
-      p.vx *= Math.pow(0.6, dt);
-      p.rot += p.vr * dt;
-      p.flip += p.vf * dt;
-      p.scale += dt * 0.12;
-      p.life -= dt / 1.1;
-    }
-    this.pieces = this.pieces.filter((p) => p.life > 0);
-    if (this.pieces.length) more = true;
+    for (const sc of this.scraps) if (stepScrap(sc, dt)) more = true;
+    this.scraps = this.scraps.filter((sc) => !(sc.leave && sc.life <= 0));
     if (this.phase === "clearing") {
       this.clearT += dt;
       if (this.clearT > 0.35) {
