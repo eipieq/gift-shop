@@ -7,7 +7,7 @@ or implying endorsement. Using them inside the app is fine.
 Download URL pattern: `https://cdn.pixabay.com/photo/<path>` with `_1280` (or `_640`) before the extension,
 e.g. `2024/08/07/08/52/ribbon-8951323_1280.png`.
 
-Status: shortlisted, not downloaded yet.
+Status: downloaded (1280px) to `public/assets/{decor,paper,wrap}/`, named `<id>-<name>.<ext>`, e.g. `decor/d2-ribbon-8951323.png`.
 
 ## Bows and ribbon
 | id | path | use |
