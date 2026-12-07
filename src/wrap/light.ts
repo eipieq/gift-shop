@@ -88,7 +88,7 @@ export function paperLight(o: {
       const d = insideRoundRect(x, y, o.w, o.h, rad);
       if (d < bev) {
         const t = 1 - Math.max(0, d) / bev;
-        h -= bev * 0.6 * t * t;
+        h -= bev * 0.5 * t * t;
       }
       H[gy * gw + gx] = h;
     }

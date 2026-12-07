@@ -232,7 +232,7 @@ export class Parcel {
       w: c.width,
       h: c.height,
       u,
-      bevel: this.o.medium === "music" ? 5 : this.o.medium === "films" ? 8 : 10,
+      bevel: this.o.medium === "music" ? 5 : this.o.medium === "films" ? 7 : 8,
       radius: 4,
       seed: this.design.seed,
       finish: def.finish,
@@ -945,11 +945,13 @@ export class Parcel {
   // ------------------------------------------------------------ animation
   private animate() {
     if (this.raf) return;
-    this.last = performance.now();
+    this.last = -1;
     const tick = (now: number) => {
       this.raf = 0;
       if (this.destroyed) return;
-      const dt = Math.min(0.05, (now - this.last) / 1000);
+      // Frame timestamps can be earlier than when the frame was asked for, so
+      // the first frame starts the clock and time never runs backwards.
+      const dt = this.last < 0 ? 0 : Math.max(0, Math.min(0.05, (now - this.last) / 1000));
       this.last = now;
       const more = this.step(dt);
       this.draw();

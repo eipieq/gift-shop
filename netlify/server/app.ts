@@ -255,6 +255,18 @@ app.post("/api/gifts/:id/open", async (c) => {
   return c.json({ openedAt: gift.openedAt });
 });
 
+// Page routes are rewritten to index.html before they reach the server, but if
+// one ever does get here (`netlify serve` sends it everything), send the
+// browser to the front door with the page to open, so a gift link never dead-ends.
+export const PAGE_ROUTE = /^\/(?:(?:g|item|wrap)\/[\w-]{1,40}|books|records|films)\/?$/;
+app.get("*", (c) => {
+  const url = new URL(c.req.url);
+  if (!PAGE_ROUTE.test(url.pathname)) return c.json({ error: "Not found" }, 404);
+  const q = new URLSearchParams(url.search);
+  q.set("go", url.pathname);
+  return c.redirect(`/?${q}`, 302);
+});
+
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
 export default app;

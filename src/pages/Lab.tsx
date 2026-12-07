@@ -18,8 +18,29 @@ const CASES: { item: string; design: Partial<Design> }[] = [
   { item: "b-polar-express", design: { paper: "green-gingham", ribbon: "cranberry", tie: "cross", stickers: [] } },
 ];
 
+// The link-preview card: /lab?og, screenshotted at 1200x630 into public/og.png.
+function OgCard() {
+  const book = ITEMS["b-small-things-like-these"], record = ITEMS["m-a-charlie-brown-christmas"], film = ITEMS["f-elf"];
+  const base: Design = { paper: "apollo", ribbon: "cranberry", tie: "cross", stickers: [], to: "", from: "", seed: 3 };
+  return (
+    <main className="og">
+      <div className="og__text">
+        <span className="og__sign">APOLLO</span>
+        <p className="og__line">Books, records and films, wrapped for giving.</p>
+        <p className="og__hand">untie the ribbon, tear the paper off</p>
+      </div>
+      <div className="og__gifts">
+        <ParcelView item={record} design={{ ...base, paper: "red-gingham", ribbon: "pine", seed: 5, stickers: [{ id: "holly", x: 0.2, y: 0.8, r: 18 }] }} mode="static" label="" sound={false} />
+        <ParcelView item={book} design={{ ...base, to: "you", stickers: [{ id: "star", x: 0.8, y: 0.15, r: 14 }] }} mode="static" label="" sound={false} />
+        <ParcelView item={film} design={{ ...base, paper: "kraft-snow", ribbon: "baker", seed: 8, stickers: [{ id: "seal", x: 0.74, y: 0.82, r: 0 }] }} mode="static" label="" sound={false} />
+      </div>
+    </main>
+  );
+}
+
 export default function Lab() {
   const params = new URLSearchParams(location.search);
+  if (params.has("og")) return <OgCard />;
   const state = params.get("s") as "pull" | "flap" | "torn" | "open" | null;
   const only = params.get("n");
   const cases = only ? CASES.slice(Number(only), Number(only) + 1) : CASES;

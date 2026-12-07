@@ -98,7 +98,7 @@ function Home() {
             <p>The ones people come back to every December.</p>
           </header>
           {season.map((s) => (
-            <Shelf key={s.id} shelf={s} label={{ title: `${aisleName(s.aisle)}: ${s.title.toLowerCase()}`, blurb: s.blurb }} />
+            <Shelf key={s.id} shelf={s} />
           ))}
         </section>
 
@@ -232,7 +232,8 @@ function ItemPage({ id }: { id: string }) {
   return (
     <>
       <TopBar current={item.aisle} />
-      <main className="item-page">
+      <main>
+       <div className="item-page">
         <a className="back" href={aislePath(item.aisle)} onClick={onLink}>
           ← {aisleName(item.aisle)}
         </a>
@@ -271,6 +272,7 @@ function ItemPage({ id }: { id: string }) {
             </ul>
           </div>
         </div>
+       </div>
         {shelf && more.length > 0 && <Shelf items={more} label={{ title: `Also on “${shelf.title}”`, blurb: shelf.blurb }} />}
       </main>
     </>

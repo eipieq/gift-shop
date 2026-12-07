@@ -55,7 +55,7 @@ export default function ParcelView({ item, design, mode, label, onDesign, onPhas
     ro.observe(box.current!);
     loadFonts().then(size);
     onReady?.(p);
-    if (import.meta.env.DEV) (window as unknown as { __parcel: Parcel }).__parcel = p;
+    if (import.meta.env.DEV || location.search.includes("debug")) (window as unknown as { __parcel: Parcel }).__parcel = p;
     return () => {
       ro.disconnect();
       p.destroy();

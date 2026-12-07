@@ -283,8 +283,8 @@ export const STICKERS: Def[] = [
       ctx.fillText("DO NOT OPEN", 0, -h * 0.17);
       ctx.letterSpacing = "0px";
       ctx.fillStyle = "#1f4b3a";
-      ctx.font = `${s * 0.15}px Caveat, "Comic Sans MS", cursive`;
-      ctx.fillText("until Christmas", 0, h * 0.2);
+      ctx.font = `${s * 0.128}px Caveat, "Comic Sans MS", cursive`;
+      ctx.fillText("until Christmas", 0, h * 0.2, w * 0.84);
     },
   },
   {

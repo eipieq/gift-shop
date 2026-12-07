@@ -8,7 +8,7 @@ const Lab = lazy(() => import("./pages/Lab.tsx"));
 
 export default function App() {
   const path = usePath();
-  if (path.startsWith("/lab")) return <Suspense fallback={null}><Lab /></Suspense>;
+  if (import.meta.env.DEV && path.startsWith("/lab")) return <Suspense fallback={null}><Lab /></Suspense>;
   const gift = path.match(/^\/g\/([\w-]+)/);
   if (gift) return <Unwrap id={gift[1]} />;
   const wrap = path.match(/^\/wrap\/([\w-]+)/);

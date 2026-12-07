@@ -5,12 +5,43 @@
 [build.environment]
   NODE_VERSION = "24"
 
-# Netlify Server owns /api/* (see netlify/server/index.ts)
+# Netlify Server owns /api/* (see netlify/server/index.ts): the stockroom
+# search, item lookups, and storing and opening gifts (in Netlify Blobs).
 [server]
   path = "/api/*"
 
-# Gift links render the app; the app reads the id from the URL
+# The app's own pages all render index.html; the app reads the URL.
 [[redirects]]
   from = "/g/*"
   to = "/index.html"
   status = 200
+
+[[redirects]]
+  from = "/item/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/wrap/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/books"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/records"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/films"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

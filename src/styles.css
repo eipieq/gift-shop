@@ -213,13 +213,16 @@ p { margin: 0; }
 .stockroom__note { margin: 18px var(--gutter) 0; color: var(--muted); }
 
 /* ---------------- Picking one up ---------------- */
-.item-page { max-width: 1180px; margin: 0 auto; padding: 22px 16px 90px; }
+.item-page { max-width: 1180px; margin: 0 auto; padding: 22px 16px 24px; }
 .item-page__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 18px; }
 .item-page__thing {
   display: grid; place-items: center; min-height: 520px; border-radius: 24px; padding: 40px;
   background: radial-gradient(120% 90% at 50% 20%, #fbf8f3, #ece3d5);
 }
 .item-page__thing .thing { max-width: 100%; }
+.item-page__thing .thing--music { margin-right: 22%; }
+.item-page__thing .thing__vinyl { transform: translateX(42%) rotate(40deg); }
+.item-page + .shelf, main > .shelf:last-child { margin-bottom: 90px; }
 .item-page__info h1 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.05; margin-top: 8px; }
 .item-page__by { color: var(--muted); font-size: 17px; margin-top: 8px; }
 .talker {
@@ -321,10 +324,21 @@ label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 .lab[data-big] .lab__cell .parcel-view { height: 860px; }
 .lab__cell small { font-size: 11px; color: #777; text-align: center; }
 
+.og { width: 1200px; height: 630px; display: grid; grid-template-columns: 430px 1fr; align-items: center; background: radial-gradient(120% 120% at 70% 30%, #fbf7f1, #ece3d5); overflow: hidden; }
+.og__text { padding-left: 64px; }
+.og__sign { display: inline-block; font: 400 64px/1 var(--neon); letter-spacing: 0.08em; color: #ffe9f1; background: #101014; padding: 18px 26px 14px; border-radius: 16px; text-shadow: 0 0 2px #fff, 0 0 8px var(--accent), 0 0 18px var(--accent), 0 0 38px var(--accent); }
+.og__line { font: 700 34px/1.15 var(--body); margin-top: 30px; letter-spacing: -0.01em; }
+.og__hand { font: 36px/1.1 var(--hand); color: #5a524a; margin-top: 16px; }
+.og__gifts { position: relative; height: 630px; }
+.og__gifts .parcel-view { position: absolute; width: 360px; height: 440px; }
+.og__gifts .parcel-view:nth-child(1) { left: 0; top: 150px; transform: rotate(-7deg); }
+.og__gifts .parcel-view:nth-child(2) { left: 190px; top: 70px; z-index: 2; width: 400px; height: 500px; }
+.og__gifts .parcel-view:nth-child(3) { left: 420px; top: 140px; transform: rotate(6deg); }
+
 /* ---------------- Small screens ---------------- */
 @media (max-width: 900px) {
   .counter__layout { grid-template-columns: 1fr; }
-  .counter__stage { position: relative; top: 0; height: min(78vh, 640px); padding: 10px 16px 8px; }
+  .counter__stage { position: relative; top: 0; height: min(66vh, 600px); padding: 10px 16px 8px; }
   .counter__tools { border-left: 0; border-top: 1px solid var(--line); }
   .item-page__layout { grid-template-columns: 1fr; gap: 28px; }
   .item-page__thing { min-height: 380px; padding: 28px; }
