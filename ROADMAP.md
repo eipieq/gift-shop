@@ -20,8 +20,10 @@ Each phase ends with a commit.
 - [x] 2.1 Netlify Server (Hono, `netlify/server/`), gifts in Netlify Blobs
 - [x] 2.2 Vite + React front end, Hono server routes
 - [x] 2.3 Deployed to production (spine-and-groove.netlify.app)
-- [ ] 2.4 Turn off Netlify visitor login protection so recipients and judges can open links
-      (the site is behind team login: `sso_login` on for all deploys). Needs Anil's go-ahead.
+- [x] 2.4 Production is public so recipients and judges can open links; deploy previews stay behind
+      team login (`sso_login_context: non_production`, Anil's call, Dec 7)
+- Local check of the production build: `netlify serve` needs Node 24 (Netlify Server); locally it sends
+  every non-static path to the server, so page routes there go through the `/?go=` fallback
 
 ## Phase 3: The shop
 - [x] 3.1 What we shelve: a curated catalogue, not a chart (`catalogue/shelves.ts`, 99 titles).
@@ -35,6 +37,8 @@ Each phase ends with a commit.
 - [x] 3.5 Real URLs: `/books`, `/records`, `/films`, `/item/:id`, `/wrap/:id`, `/g/:id`
 
 ## Phase 4: The wrapping counter
+Reference for the feel: bubbbly.com/book-gift (pull the ribbon, tear the paper, stickers you can move).
+
 - [x] 4.1 Canvas renderer (`src/wrap/`): lit paper with crinkles, creases and a bevel; object underneath per medium
 - [x] 4.2 Papers drawn in code (12), including APOLLO house paper, tartan, sheet music and gold foil
 - [x] 4.3 Ribbons (10: satin, velvet, gingham, baker's twine, jute), tied cross, band or none, with a puffed bow
