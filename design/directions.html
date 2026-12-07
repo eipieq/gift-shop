@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=Special+Elite&family=Archivo:wght@400;600;800&family=Courier+Prime:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ecebe7;
+    --ink: #1d1c1a;
+    --muted: #6b6862;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, sans-serif;
+  }
+  header.board {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 40px 16px 8px;
+  }
+  header.board h1 { margin: 0 0 6px; font-size: 22px; }
+  header.board p { margin: 0; color: var(--muted); max-width: 70ch; }
+  main {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+    display: grid;
+    gap: 28px;
+  }
+
+  /* ---------- a direction ---------- */
+  .dir {
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 12px 40px -18px rgba(0,0,0,.35);
+  }
+  .label {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 14px 22px;
+    font: 600 12px/1 system-ui, sans-serif;
+    letter-spacing: .08em; text-transform: uppercase;
+    background: rgba(0,0,0,.08);
+  }
+  .label b { font-size: 13px; }
+  .awning {
+    height: 46px;
+    background: repeating-linear-gradient(90deg, var(--aw1) 0 44px, var(--aw2) 44px 88px);
+    -webkit-mask: radial-gradient(22px 14px at 22px 46px, transparent 98%, #000) 0 0 / 44px 100%;
+            mask: radial-gradient(22px 14px at 22px 46px, transparent 98%, #000) 0 0 / 44px 100%;
+  }
+  .sign {
+    text-align: center;
+    padding: 22px 16px 6px;
+  }
+  .sign .name { font-family: var(--display); font-size: clamp(34px, 6vw, 58px); line-height: 1; color: var(--signc); }
+  .sign .sub { font-family: var(--mono); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; opacity: .8; margin-top: 10px; }
+  .aisles {
+    display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+    margin: 18px 0 6px;
+  }
+  .aisles span {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+    padding: 6px 12px; border: 1.5px solid currentColor; border-radius: var(--chipr);
+  }
+  .counter {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 12px;
+    padding: 26px 22px 0;
+    background: var(--shelf);
+  }
+  .counter figure { margin: 0; text-align: center; }
+  .counter svg { width: 100%; max-width: 210px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+  .counter figcaption { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; padding: 8px 0 14px; }
+  .plank { height: 14px; background: var(--plank); }
+  .details {
+    display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 22px;
+    padding: 24px 22px 26px;
+  }
+  .details h4 { margin: 0 0 10px; font: 600 11px/1 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; opacity: .65; }
+  .mood { font-family: var(--body); font-size: 15px; line-height: 1.55; margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { width: 44px; text-align: center; font: 10px/1.2 var(--mono); opacity: .9; }
+  .chip i { display: block; width: 44px; height: 44px; border-radius: 10px; margin-bottom: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .type .d { font-family: var(--display); font-size: 30px; line-height: 1.05; }
+  .type .m { font-family: var(--mono); font-size: 13px; margin-top: 8px; }
+  .type .n { font: 11px/1.4 system-ui, sans-serif; opacity: .6; margin-top: 8px; }
+  .tag {
+    display: inline-block; margin-top: 14px;
+    background: var(--tagbg); color: var(--tagfg);
+    padding: 10px 14px 10px 26px; position: relative;
+    font-family: var(--mono); font-size: 13px; line-height: 1.45;
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+    transform: rotate(-2deg);
+  }
+  .tag::before { content: ""; position: absolute; left: 10px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--bg); }
+
+  /* ---------- A: Night Shop ---------- */
+  .a {
+    --bg: #1f1a17; --fg: #f3e9d8; --signc: #e8c27a;
+    --aw1: #6e1f24; --aw2: #f3e9d8;
+    --shelf: #2a221d; --plank: #5a3d28;
+    --display: "Fraunces", serif; --mono: "Special Elite", monospace; --body: "Fraunces", serif;
+    --chipr: 2px; --tagbg: #f3e9d8; --tagfg: #2a221d;
+  }
+  .a .sign .name { font-weight: 900; font-style: italic; text-shadow: 0 0 22px rgba(232,194,122,.35); }
+
+  /* ---------- B: Kraft & Stamp ---------- */
+  .b {
+    --bg: #f4efe6; --fg: #1c1b19; --signc: #1c1b19;
+    --aw1: #1c1b19; --aw2: #f4efe6;
+    --shelf: #e7dfd0; --plank: #b98d5f;
+    --display: "Archivo", sans-serif; --mono: "Courier Prime", monospace; --body: "Archivo", sans-serif;
+    --chipr: 0; --tagbg: #c89f72; --tagfg: #1c1b19;
+  }
+  .b .sign .name { font-weight: 800; letter-spacing: -.03em; text-transform: uppercase; }
+  .b .sign .name em { font-style: normal; color: #c8372d; }
+
+  /* ---------- C: Riso Holiday ---------- */
+  .c {
+    --bg: #fff6ea; --fg: #1b2a6b; --signc: #ff4f8b;
+    --aw1: #ff4f8b; --aw2: #fff6ea;
+    --shelf: #ffe9d1; --plank: #1b2a6b;
+    --display: "Bricolage Grotesque", sans-serif; --mono: "Space Mono", monospace; --body: "Bricolage Grotesque", sans-serif;
+    --chipr: 999px; --tagbg: #ffd23f; --tagfg: #1b2a6b;
+  }
+  .c .sign .name { font-weight: 800; text-shadow: 3px 3px 0 #2a6df4; letter-spacing: -.02em; }
+
+  @media (max-width: 760px) {
+    .details { grid-template-columns: 1fr; }
+    .counter { gap: 4px; padding: 18px 10px 0; }
+  }
+</style>
+</head>
+<body>
+<header class="board">
+  <h1>Pick a visual direction</h1>
+  <p>Three ways the shop could look. Each shows the storefront sign, the wrapping counter with a wrapped book, record and film, and the palette, type and gift tag. Names are placeholders.</p>
+</header>
+
+<main>
+  <!-- A -->
+  <section class="dir a">
+    <div class="label"><b>A · Night Shop</b><span>warm, cosy, after-hours</span></div>
+    <div class="awning"></div>
+    <div class="sign">
+      <div class="name">Spine &amp; Groove</div>
+      <div class="sub">Books · Records · Films · Wrapped to order</div>
+      <div class="aisles"><span>Books</span><span>Records</span><span>Films</span></div>
+    </div>
+    <div class="counter" data-gifts="a"></div>
+    <div class="plank"></div>
+    <div class="details">
+      <div>
+        <h4>Mood</h4>
+        <p class="mood">An independent shop on a snowy side street, lamps on, 9pm. Oxblood and forest green paper, brass ribbon, a wax seal. Slow and tactile: paper grain, soft lamp glow.</p>
+        <div class="tag">To: Maya<br>From: Sam<br>For the long train ride.</div>
+      </div>
+      <div>
+        <h4>Palette</h4>
+        <div class="chips">
+          <div class="chip"><i style="background:#1f1a17"></i>night</div>
+          <div class="chip"><i style="background:#6e1f24"></i>oxblood</div>
+          <div class="chip"><i style="background:#24442f"></i>forest</div>
+          <div class="chip"><i style="background:#e8c27a"></i>brass</div>
+          <div class="chip"><i style="background:#f3e9d8"></i>cream</div>
+        </div>
+      </div>
+      <div class="type">
+        <h4>Type</h4>
+        <div class="d" style="font-weight:700;font-style:italic">A gift, wrapped</div>
+        <div class="m">gift tag · typewriter</div>
+        <div class="n">Fraunces + Special Elite</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="dir b">
+    <div class="label"><b>B · Kraft &amp; Stamp</b><span>clean, editorial, daylight</span></div>
+    <div class="awning"></div>
+    <div class="sign">
+      <div class="name">Spine <em>&amp;</em> Groove</div>
+      <div class="sub">Books · Records · Films · Wrapped to order</div>
+      <div class="aisles"><span>Books</span><span>Records</span><span>Films</span></div>
+    </div>
+    <div class="counter" data-gifts="b"></div>
+    <div class="plank"></div>
+    <div class="details">
+      <div>
+        <h4>Mood</h4>
+        <p class="mood">A tidy SoHo design shop at noon. Brown kraft paper, cotton twine, black rubber stamps with one red accent. Quiet, confident, lots of white space. The products do the talking.</p>
+        <div class="tag">To: Maya<br>From: Sam<br>For the long train ride.</div>
+      </div>
+      <div>
+        <h4>Palette</h4>
+        <div class="chips">
+          <div class="chip"><i style="background:#f4efe6"></i>paper</div>
+          <div class="chip"><i style="background:#c89f72"></i>kraft</div>
+          <div class="chip"><i style="background:#1c1b19"></i>ink</div>
+          <div class="chip"><i style="background:#c8372d"></i>stamp red</div>
+          <div class="chip"><i style="background:#efe6d2"></i>twine</div>
+        </div>
+      </div>
+      <div class="type">
+        <h4>Type</h4>
+        <div class="d" style="font-weight:800;letter-spacing:-.02em">A GIFT, WRAPPED</div>
+        <div class="m">gift tag · courier</div>
+        <div class="n">Archivo + Courier Prime</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="dir c">
+    <div class="label"><b>C · Riso Holiday</b><span>bright, playful, printed</span></div>
+    <div class="awning"></div>
+    <div class="sign">
+      <div class="name">Spine &amp; Groove</div>
+      <div class="sub">Books · Records · Films · Wrapped to order</div>
+      <div class="aisles"><span>Books</span><span>Records</span><span>Films</span></div>
+    </div>
+    <div class="counter" data-gifts="c"></div>
+    <div class="plank"></div>
+    <div class="details">
+      <div>
+        <h4>Mood</h4>
+        <p class="mood">A zine-and-records shop in Bushwick during the holiday rush. Risograph pinks, blues and yellows, slightly off-register prints, chunky type. Loud, joyful, a bit cheeky.</p>
+        <div class="tag">To: Maya<br>From: Sam<br>For the long train ride.</div>
+      </div>
+      <div>
+        <h4>Palette</h4>
+        <div class="chips">
+          <div class="chip"><i style="background:#ff4f8b"></i>pink</div>
+          <div class="chip"><i style="background:#2a6df4"></i>blue</div>
+          <div class="chip"><i style="background:#ffd23f"></i>yellow</div>
+          <div class="chip"><i style="background:#1b2a6b"></i>navy</div>
+          <div class="chip"><i style="background:#fff6ea"></i>paper</div>
+        </div>
+      </div>
+      <div class="type">
+        <h4>Type</h4>
+        <div class="d" style="font-weight:800">A gift, wrapped!</div>
+        <div class="m">gift tag · space mono</div>
+        <div class="n">Bricolage Grotesque + Space Mono</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Paper patterns, ribbons and bows for each direction.
+const DIRS = {
+  a: {
+    shadow: "rgba(0,0,0,.45)",
+    gifts: [
+      { kind: "book",   bg: "#6e1f24", pat: "dots",    pc: "#e8c27a", ribbon: "#e8c27a", bow: "bow",  seal: "#a8323a" },
+      { kind: "record", bg: "#24442f", pat: "stripes", pc: "#2e5a3d", ribbon: "#f3e9d8", bow: "bow" },
+      { kind: "film",   bg: "#f3e9d8", pat: "plaid",   pc: "#6e1f24", ribbon: "#24442f", bow: "bow" },
+    ],
+  },
+  b: {
+    shadow: "rgba(60,40,20,.25)",
+    gifts: [
+      { kind: "book",   bg: "#c89f72", pat: "stars",   pc: "#1c1b19", ribbon: "#efe6d2", bow: "twine", stamp: "#c8372d" },
+      { kind: "record", bg: "#1c1b19", pat: "none",    pc: "#000",    ribbon: "#c89f72", bow: "twine" },
+      { kind: "film",   bg: "#efe6d2", pat: "grid",    pc: "#c8372d", ribbon: "#1c1b19", bow: "twine" },
+    ],
+  },
+  c: {
+    shadow: "#2a6df4",
+    gifts: [
+      { kind: "book",   bg: "#ff4f8b", pat: "polka",   pc: "#2a6df4", ribbon: "#ffd23f", bow: "pom" },
+      { kind: "record", bg: "#ffd23f", pat: "zigzag",  pc: "#ff4f8b", ribbon: "#2a6df4", bow: "pom" },
+      { kind: "film",   bg: "#2a6df4", pat: "polka",   pc: "#ffd23f", ribbon: "#ff4f8b", bow: "pom" },
+    ],
+  },
+};
+
+const SIZES = { book: [120, 160], record: [168, 168], film: [168, 104] };
+const CAPS = { book: "a book", record: "a record", film: "a film" };
+
+function pattern(id, g) {
+  const p = g.pc;
+  switch (g.pat) {
+    case "dots":    return `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${g.bg}"/><circle cx="7" cy="7" r="1.6" fill="${p}"/></pattern>`;
+    case "polka":   return `<pattern id="${id}" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="${g.bg}"/><circle cx="5" cy="5" r="4" fill="${p}"/><circle cx="16" cy="16" r="4" fill="${p}"/></pattern>`;
+    case "stripes": return `<pattern id="${id}" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="${g.bg}"/><rect width="7" height="16" fill="${p}"/></pattern>`;
+    case "plaid":   return `<pattern id="${id}" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="${g.bg}"/><rect y="10" width="28" height="6" fill="${p}" opacity=".35"/><rect x="10" width="6" height="28" fill="${p}" opacity=".35"/><rect y="22" width="28" height="1.5" fill="${p}" opacity=".6"/><rect x="22" width="1.5" height="28" fill="${p}" opacity=".6"/></pattern>`;
+    case "grid":    return `<pattern id="${id}" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="${g.bg}"/><path d="M18 0H0V18" fill="none" stroke="${p}" stroke-width=".8" opacity=".6"/></pattern>`;
+    case "stars":   return `<pattern id="${id}" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="${g.bg}"/><path d="M8 3l1.5 3.4 3.7.4-2.8 2.5.8 3.6L8 11.1 4.8 12.9l.8-3.6L2.8 6.8l3.7-.4z" fill="${p}" opacity=".55"/><path d="M23 18l1 2.3 2.5.3-1.9 1.7.5 2.4L23 23.5l-2.1 1.2.5-2.4-1.9-1.7 2.5-.3z" fill="${p}" opacity=".55"/></pattern>`;
+    case "zigzag":  return `<pattern id="${id}" width="20" height="12" patternUnits="userSpaceOnUse"><rect width="20" height="12" fill="${g.bg}"/><path d="M0 9l5-6 5 6 5-6 5 6" fill="none" stroke="${p}" stroke-width="2.4"/></pattern>`;
+    default:        return `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${g.bg}"/></pattern>`;
+  }
+}
+
+function bow(g, cx, cy) {
+  const r = g.ribbon;
+  if (g.bow === "twine") {
+    return `<g fill="none" stroke="${r}" stroke-width="2.2" stroke-linecap="round">
+      <path d="M${cx} ${cy} c-16 -14 -24 -2 -14 6 c6 4 12 0 14 -6"/>
+      <path d="M${cx} ${cy} c16 -14 24 -2 14 6 c-6 4 -12 0 -14 -6"/>
+      <path d="M${cx} ${cy} l-8 20 M${cx} ${cy} l9 19"/></g>`;
+  }
+  if (g.bow === "pom") {
+    let s = "";
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      s += `<ellipse cx="${cx + Math.cos(a) * 11}" cy="${cy + Math.sin(a) * 11}" rx="11" ry="6" transform="rotate(${a * 180 / Math.PI} ${cx + Math.cos(a) * 11} ${cy + Math.sin(a) * 11})" fill="${r}" stroke="rgba(0,0,0,.15)"/>`;
+    }
+    return `<g>${s}<circle cx="${cx}" cy="${cy}" r="7" fill="${r}" stroke="rgba(0,0,0,.2)"/></g>`;
+  }
+  return `<g fill="${r}" stroke="rgba(0,0,0,.25)" stroke-width="1">
+    <path d="M${cx} ${cy} l-8 24 l5 -2 l3 5 z"/><path d="M${cx} ${cy} l9 23 l-5 -1 l-2 5 z"/>
+    <path d="M${cx} ${cy} c-26 -22 -36 4 -22 8 c8 2 16 -2 22 -8z"/>
+    <path d="M${cx} ${cy} c26 -22 36 4 22 8 c-8 2 -16 -2 -22 -8z"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="6" ry="5"/></g>`;
+}
+
+function gift(dirKey, g, i) {
+  const [w, h] = SIZES[g.kind];
+  const id = `p-${dirKey}-${i}`;
+  const pad = 30, W = w + pad * 2, H = h + pad * 2 + 10;
+  const x = pad, y = pad;
+  const riso = dirKey === "c";
+  const rx = g.kind === "film" ? 12 : g.kind === "record" ? 3 : 4;
+  const rw = g.bow === "twine" ? 2.5 : 12;
+  const cx = x + w / 2 + (g.kind === "book" ? 14 : 0), cy = y + h / 2 - (g.kind === "book" ? 26 : 0);
+  let extras = "";
+  if (g.kind === "record") extras += `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${w * .42}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>`;
+  if (g.kind === "film") extras += `<circle cx="${x + w * .3}" cy="${y + h / 2}" r="16" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/><circle cx="${x + w * .7}" cy="${y + h / 2}" r="16" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/>`;
+  if (g.kind === "book") extras += `<rect x="${x}" y="${y}" width="9" height="${h}" fill="rgba(0,0,0,.18)" rx="${rx}"/>`;
+  let mark = "";
+  if (g.seal) mark = `<g transform="translate(${x + w * .3} ${y + h * .76})"><circle r="15" fill="${g.seal}"/><circle r="10.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><text y="5" text-anchor="middle" font-family="Fraunces" font-weight="900" font-style="italic" font-size="14" fill="rgba(255,235,220,.85)">S</text></g>`;
+  if (g.stamp) mark = `<g transform="translate(${x + w * .3} ${y + h * .78}) rotate(-12)" font-family="Courier Prime" font-weight="700" fill="none" stroke="${g.stamp}"><rect x="-26" y="-12" width="52" height="24" stroke-width="2"/><text y="5" text-anchor="middle" font-size="12" fill="${g.stamp}" stroke="none">GIFT</text></g>`;
+  const shadow = riso
+    ? `<rect x="${x + 6}" y="${y + 6}" width="${w}" height="${h}" rx="${rx}" fill="${DIRS[dirKey].shadow}"/>`
+    : `<ellipse cx="${x + w / 2}" cy="${y + h + 6}" rx="${w * .55}" ry="7" fill="${DIRS[dirKey].shadow}"/>`;
+  return `<figure><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wrapped ${g.kind}">
+    <defs>${pattern(id, g)}</defs>
+    ${shadow}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#${id})" ${riso ? 'stroke="#1b2a6b" stroke-width="2"' : ''}/>
+    ${extras}
+    <rect x="${cx - rw / 2}" y="${y}" width="${rw}" height="${h}" fill="${g.ribbon}" ${g.bow === "twine" ? "" : 'stroke="rgba(0,0,0,.15)"'}/>
+    <rect x="${x}" y="${cy - rw / 2}" width="${w}" height="${rw}" fill="${g.ribbon}" ${g.bow === "twine" ? "" : 'stroke="rgba(0,0,0,.15)"'}/>
+    ${mark}
+    <g transform="translate(${cx} ${cy}) scale(1.45) translate(${-cx} ${-cy})">${bow(g, cx, cy)}</g>
+  </svg><figcaption>${CAPS[g.kind]}</figcaption></figure>`;
+}
+
+document.querySelectorAll("[data-gifts]").forEach(el => {
+  const k = el.dataset.gifts;
+  el.innerHTML = DIRS[k].gifts.map((g, i) => gift(k, g, i)).join("");
+});
+</script>
+</body>
+</html>
