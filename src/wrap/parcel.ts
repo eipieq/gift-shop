@@ -13,6 +13,7 @@ import { crumple, drawScrap, stepScrap, type Scrap } from "./scrap.ts";
 import { LIGHT } from "./light.ts";
 import { paperGL, hexRgb, type Camera, type Mesh, type PaperGL } from "./gl.ts";
 import { gridFor, peelAt, peelMesh, Scrap3D, type Peel, type Pose } from "./piece.ts";
+import { createStage, type Stage, type StageGift, type StageState } from "./bubbbly/stage.js";
 
 export type Medium = "books" | "music" | "films";
 export type Design = {
@@ -57,6 +58,21 @@ export type ParcelOptions = {
   onHint?: (h: string) => void;
 };
 
+// Whether this browser can draw with WebGL2 at all (asked once, quietly).
+let webgl2: boolean | null = null;
+function hasWebGL2() {
+  if (webgl2 === null) {
+    try {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      webgl2 = !!gl;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      webgl2 = false;
+    }
+  }
+  return webgl2;
+}
+
 export class Parcel {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -99,6 +115,15 @@ export class Parcel {
   private layer: HTMLCanvasElement | null = null;
   private layerDirty = true;
   private flapTex: WebGLTexture | null = null;
+  // Once the ribbon's off, Ann Nguyen's stage (bubbbly) does the tearing, in a
+  // layer over this canvas; without WebGL2 the parcel tears its own paper.
+  private stage: Stage | null = null;
+  private stageEl: HTMLDivElement | null = null;
+  private stageBox: HTMLDivElement | null = null;
+  private stageState: StageState | null = null;
+  private stageFailed = false;
+  private ripAt = 0;
+  private debugging = false;
   private clearT = 0;
   private openT = 0;
   private vinyl = 0;
@@ -128,6 +153,7 @@ export class Parcel {
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
+    this.dropStage();
     this.dropPieces();
     paperGL()?.free(this.flapTex);
     this.flapTex = null;
@@ -185,7 +211,9 @@ export class Parcel {
     this.paper = null;
     this.under = null;
     this.layerDirty = true;
+    this.placeBox();
     this.draw();
+    if (this.phase === "tearing") this.toStage();
   }
 
   setDesign(d: Design) {
@@ -1228,6 +1256,11 @@ export class Parcel {
   // Tear it for me: three strips from the edges, then the rest.
   autoTear() {
     if (this.phase !== "tearing") return;
+    if (this.stage) {
+      // tears strip after strip until it's open
+      this.stage.unwrap();
+      return;
+    }
     const r = seeded(this.design.seed + 101 + this.tears.length);
     const plan: { s: Pt; e: Pt }[] = [];
     const W = this.Wu, H = this.Hu;
@@ -1255,6 +1288,8 @@ export class Parcel {
 
   // For the lab page: freeze the parcel in a given moment.
   debug(state: "pull" | "flap" | "torn" | "open") {
+    this.debugging = true;
+    this.dropStage();
     const W = this.Wu, H = this.Hu;
     if (state === "pull") {
       this.phase = "untying";
@@ -1296,6 +1331,7 @@ export class Parcel {
   }
 
   rewrap() {
+    this.dropStage();
     this.phase = this.design.tie === "none" ? "tearing" : "wrapped";
     this.slack = 0;
     this.tug = [0, 0];
@@ -1311,6 +1347,100 @@ export class Parcel {
     this.autoTween = null;
     this.o.onPhase?.(this.phase);
     this.draw();
+    if (this.phase === "tearing") this.toStage();
+  }
+
+  // ------------------------------------------------------------ Ann's stage
+  // Where the parcel sits, in CSS pixels inside the view: the stage draws the
+  // gift over exactly this box.
+  private placeBox() {
+    const b = this.stageBox;
+    if (!b || !this.cw) return;
+    const k = 1 / this.dpr;
+    Object.assign(b.style, { left: `${this.ox * k}px`, top: `${this.oy * k}px`, width: `${this.W * k}px`, height: `${this.H * k}px` });
+  }
+
+  // The paper as the stage wants it: print and stickers, flat (it does its own light).
+  private stageArt() {
+    const pat = this.buildPattern();
+    const c = makeCanvas(pat.width, pat.height);
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(pat, 0, 0);
+    this.design.stickers.forEach((st) => this.drawSticker(ctx, st, 0, 0, false));
+    return c;
+  }
+
+  private stageGift(): StageGift {
+    const back = hexRgb(paperById(this.design.paper).back).map((v) => Math.round(v * 255)) as [number, number, number];
+    return { size: [this.Wu, this.Hu], radius: 4 / this.Wu, art: this.stageArt(), under: this.buildUnder(), back, ribbon: null, salt: this.design.seed % 1e5 };
+  }
+
+  private toStage() {
+    if (this.o.mode !== "open" || this.stage || this.stageFailed || this.debugging || this.destroyed || !this.cw) return;
+    if (this.tears.length || this.active) return; // already tearing it here
+    if (location.search.includes("nogl") || !hasWebGL2()) return void (this.stageFailed = true);
+    const host = this.canvas.parentElement;
+    if (!host) return;
+    const box = document.createElement("div");
+    box.className = "gift-box";
+    const el = document.createElement("div");
+    el.className = "gift-stage";
+    host.append(box, el);
+    this.stageBox = box;
+    this.stageEl = el;
+    this.placeBox();
+    let stage: Stage | null = null;
+    try {
+      stage = createStage(el, box, {
+        modeOf: () => "open",
+        onState: (st) => this.onStage(st),
+        onRip: (r) => {
+          const now = performance.now();
+          if (r.rate > 0.004 && now - this.ripAt > 120) {
+            this.ripAt = now;
+            this.o.onSound?.("tear", Math.min(0.7, 0.15 + r.rate * 25));
+          }
+        },
+        onLet: (l) => {
+          this.o.onSound?.("rustle", Math.min(1, 0.4 + l.size));
+          if (!this.stageState?.open) this.o.onHint?.("keep going, tear it all off");
+        },
+        onFail: () => (this.stageFailed = true),
+      });
+    } catch (err) {
+      console.error(err);
+      stage = null;
+    }
+    if (!stage) {
+      this.stageFailed = true;
+      this.dropStage();
+      return;
+    }
+    this.stage = stage;
+    stage.replace(this.stageGift(), { slot: 0, key: "gift", label: "A wrapped gift. Tear the paper off." });
+  }
+
+  private onStage(st: StageState) {
+    const was = this.stageState;
+    this.stageState = st;
+    if (st.ready && !was?.ready && this.stageEl) {
+      this.stageEl.style.opacity = "1";
+      this.canvas.style.opacity = "0";
+    }
+    if (st.open && !was?.open && this.phase !== "open") {
+      this.phase = "open";
+      this.o.onPhase?.("open");
+    }
+  }
+
+  private dropStage() {
+    this.stage?.destroy();
+    this.stage = null;
+    this.stageState = null;
+    this.stageEl?.remove();
+    this.stageBox?.remove();
+    this.stageEl = this.stageBox = null;
+    this.canvas.style.opacity = "";
   }
 
   // ------------------------------------------------------------ animation
@@ -1359,6 +1489,7 @@ export class Parcel {
         this.phase = "tearing";
         this.o.onPhase?.("tearing");
         this.o.onHint?.("now tear the paper off");
+        this.toStage();
       } else more = true;
     }
     if (this.autoTween) {
