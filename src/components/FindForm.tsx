@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconButton, TextField } from "@radix-ui/themes";
+import { Box, IconButton, TextField } from "@radix-ui/themes";
 import { Search } from "lucide-react";
 import { navigate } from "../router.ts";
 
@@ -8,8 +8,8 @@ export default function FindForm({ initial = "" }: { initial?: string }) {
   const [q, setQ] = useState(initial);
   useEffect(() => setQ(initial), [initial]);
   return (
+    <Box asChild maxWidth="560px">
     <form
-      className="find-form"
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
@@ -20,10 +20,11 @@ export default function FindForm({ initial = "" }: { initial?: string }) {
       <TextField.Root size="3" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a title or paste a link" aria-label="Search a title or paste a link">
         <TextField.Slot side="right">
           <IconButton type="submit" size="2" aria-label="Search">
-            <Search className="icon" aria-hidden="true" />
+            <Search size={18} aria-hidden="true" />
           </IconButton>
         </TextField.Slot>
       </TextField.Root>
     </form>
+    </Box>
   );
 }

@@ -37,8 +37,8 @@ export default function Answer({ id }: { id: string }) {
       <TopBar />
       <main className="answer">
         {gift && <Thing item={gift.item} size={200} lazy={false} />}
-        <Heading as="h1" size="8" mt="3" aria-live="polite">
-          {answer && <answer.Icon className="icon" aria-hidden="true" />} {status}
+        <Heading as="h1" size="8" weight="regular" mt="3" aria-live="polite">
+          {answer && <answer.Icon size={30} aria-hidden="true" />} {status}
         </Heading>
         {gift && (
           <Text as="p" size="3" color="gray">

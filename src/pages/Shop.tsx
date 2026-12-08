@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
 import Charts, { useCharts } from "../components/Charts.tsx";
 import FindForm from "../components/FindForm.tsx";
-import { Card, Heading, Text } from "@radix-ui/themes";
+import { Box, Card, Flex, Heading, Text } from "@radix-ui/themes";
 import Stripe from "../components/Stripe.tsx";
 import Find from "./Find.tsx";
 import Shelf, { Thing } from "../components/Shelf.tsx";
@@ -50,15 +50,19 @@ function Home() {
       </header>
       <Stripe />
       <main className="home hero">
-        <section className="hero__find" aria-labelledby="find-title">
-          <Heading as="h2" id="find-title" size="9" className="hero__title">
-            Pick something for your friend
-          </Heading>
-          <FindForm />
-          <Text as="p" size="2" color="gray" className="hero__sources">
-            Paste a link from Amazon, Apple, Spotify, MUBI, Goodreads or Letterboxd
-          </Text>
-        </section>
+        <Flex asChild direction="column" justify="center" gap="5" className="hero__half">
+          <section aria-labelledby="find-title">
+            <Heading as="h2" id="find-title" size="9" weight="regular">
+              Pick something for your friend
+            </Heading>
+            <Box>
+              <FindForm />
+              <Text as="p" size="2" color="gray" mt="3">
+                Paste a link from Amazon, Apple, Spotify, MUBI, Goodreads or Letterboxd
+              </Text>
+            </Box>
+          </section>
+        </Flex>
         <TrendingCard />
       </main>
     </div>
@@ -70,23 +74,30 @@ function TrendingCard() {
   const { data } = useCharts();
   const covers = data ? [data.trending.books[0], data.trending.music[0], data.trending.films[0]].filter(Boolean) : [];
   return (
-    <div className="hero__trending">
-      <Card asChild size="4" className="hero__card">
-        <a href="/trending" onClick={onLink}>
-          <span className="hero__covers" aria-hidden="true">
-            {covers.map((c) => (
-              <img key={c.id} className={`hero__cover hero__cover--${c.aisle}`} src={art(c, 400)} alt="" />
-            ))}
-          </span>
-          <Heading as="h2" size="8">
-            Trending now
-          </Heading>
-          <Text size="3" color="gray" className="hero__go">
-            This week's bestsellers <ArrowRight className="icon" aria-hidden="true" />
-          </Text>
-        </a>
-      </Card>
-    </div>
+    <Flex direction="column" justify="center" align="start" className="hero__half">
+      <Box asChild maxWidth="460px" width="100%">
+        <Card asChild size="4">
+          <a href="/trending" onClick={onLink}>
+            <Flex direction="column" gap="3">
+              <span className="hero__covers" aria-hidden="true">
+                {covers.map((c) => (
+                  <img key={c.id} className={`hero__cover hero__cover--${c.aisle}`} src={art(c, 400)} alt="" />
+                ))}
+              </span>
+              <Heading as="h2" size="8" weight="regular">
+                Trending now
+              </Heading>
+              <Flex align="center" gap="1">
+                <Text size="3" color="gray">
+                  This week's bestsellers
+                </Text>
+                <ArrowRight size={16} color="var(--gray-11)" aria-hidden="true" />
+              </Flex>
+            </Flex>
+          </a>
+        </Card>
+      </Box>
+    </Flex>
   );
 }
 

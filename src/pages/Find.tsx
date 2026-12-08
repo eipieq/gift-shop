@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Heading, Text } from "@radix-ui/themes";
+import { Box, Button, Card, Flex, Grid, Heading, Text } from "@radix-ui/themes";
 import { Gift } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
 import FindForm from "../components/FindForm.tsx";
@@ -32,7 +32,9 @@ export default function Find() {
     <>
       <TopBar />
       <main className="home find">
-        <FindForm initial={q} />
+        <Box mb="6">
+          <FindForm initial={q} />
+        </Box>
         {link ? <FromLink key={link} url={link} /> : q ? <Results key={q} q={q} /> : null}
       </main>
     </>
@@ -60,27 +62,31 @@ function FromLink({ url }: { url: string }) {
   const pick = items[sel];
   return (
     <>
-      <Card size="4" className="confirm" aria-labelledby="confirm-q">
-        <div className="confirm__thing">
-          <Thing item={pick} size={240} lazy={false} />
-        </div>
-        <div>
-          <Text as="p" id="confirm-q" size="2" weight="bold" className="confirm__q">
-            Is this it?
-          </Text>
-          <Heading as="h1" size="8" className="confirm__title">
-            {pick.title}
-          </Heading>
-          <Text as="p" size="3" color="gray" mt="2">
-            {[pick.creator, pick.year].filter(Boolean).join(" · ")}
-          </Text>
-          <Button asChild size="4" mt="6">
-            <a href={`/wrap/${pick.id}`} onClick={onLink}>
-              <Gift className="icon" aria-hidden="true" /> Wrap it
-            </a>
-          </Button>
-        </div>
-      </Card>
+      <Box maxWidth="860px">
+        <Card size="4">
+          <Grid columns={{ initial: "1", sm: "auto 1fr" }} gap="6" align="center">
+            <Flex justify="center">
+              <Thing item={pick} size={240} lazy={false} />
+            </Flex>
+            <Box>
+              <Text as="p" size="2" weight="bold" color="gray">
+                Is this it?
+              </Text>
+              <Heading as="h1" size="8" weight="regular" mt="2">
+                {pick.title}
+              </Heading>
+              <Text as="p" size="3" color="gray" mt="2">
+                {[pick.creator, pick.year].filter(Boolean).join(" · ")}
+              </Text>
+              <Button asChild size="4" mt="6">
+                <a href={`/wrap/${pick.id}`} onClick={onLink}>
+                  <Gift size={18} aria-hidden="true" /> Wrap it
+                </a>
+              </Button>
+            </Box>
+          </Grid>
+        </Card>
+      </Box>
       {items.length > 1 && (
         <div className="chart-row find__others">
           <h2 className="chart-row__label">Not it?</h2>
@@ -117,7 +123,7 @@ function Results({ q }: { q: string }) {
   const none = found && Object.values(found).every((l) => !l.length);
   return (
     <section aria-labelledby="results-title">
-      <Heading as="h1" id="results-title" size="8" mb="5">
+      <Heading as="h1" id="results-title" size="8" weight="regular" mb="5">
         Results for “{q}”
       </Heading>
       {none ? (
@@ -130,7 +136,7 @@ function Results({ q }: { q: string }) {
 }
 
 const Note = ({ children }: { children: React.ReactNode }) => (
-  <Text as="p" size="3" color="gray" className="find__note">
+  <Text as="p" size="3" color="gray" my="5">
     {children}
   </Text>
 );

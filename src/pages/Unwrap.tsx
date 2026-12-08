@@ -160,7 +160,7 @@ export default function Unwrap({ id }: { id: string }) {
                       sendVerdict(gift.id, a.pick).catch(() => setVerdict(before));
                     }}
                   >
-                    <a.Icon className="icon" aria-hidden="true" /> {a.label}
+                    <a.Icon size={16} aria-hidden="true" /> {a.label}
                   </Button>
                 ))}
               </Flex>
