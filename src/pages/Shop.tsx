@@ -23,11 +23,6 @@ export default function Shop({ path }: { path: string }) {
 function Home() {
   return (
     <>
-      <p className="stripe" role="note">
-        <span className="stripe__star" aria-hidden="true">✦</span>
-        Happy holidays from APOLLO · gift wrapping is free all season
-        <span className="stripe__star" aria-hidden="true">✦</span>
-      </p>
       <header className="masthead">
         <h1 className="masthead__word">APOLLO</h1>
         <nav className="masthead__aisles" aria-label="Aisles">
@@ -45,6 +40,11 @@ function Home() {
           ))}
         </nav>
       </header>
+      <p className="stripe" role="note">
+        <span className="stripe__emoji" aria-hidden="true">🎄</span>
+        Happy holidays from APOLLO · gift wrapping is free all season
+        <span className="stripe__emoji" aria-hidden="true">🎁</span>
+      </p>
       <main className="home" />
     </>
   );

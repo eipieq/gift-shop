@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import "allo-font"; // Allo by Josh Puckett, SIL OFL 1.1: https://allo.joshpuckett.me
 import "./styles.css";
 
 // Arriving at /?go=/g/abc (see the server's page-route fallback): open that page.
