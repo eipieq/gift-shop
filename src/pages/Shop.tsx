@@ -52,8 +52,8 @@ function Home() {
       <main className="home hero">
         <Flex asChild direction="column" justify="center" gap="5" className="hero__half">
           <section aria-labelledby="find-title">
-            <Heading as="h2" id="find-title" size="8" weight="medium">
-              Pick a gift for your friend and see how well you know them :)
+            <Heading as="h2" id="find-title" size="8" weight="bold" style={{ lineHeight: 1.3 }}>
+              Pick a gift for your friend and see how well you know them ☺︎
             </Heading>
             <Box>
               <FindForm />
