@@ -1,4 +1,4 @@
-import type { Aisle, Gift, GiftItem } from "./types.ts";
+import type { Aisle, Gift, GiftItem, Verdict } from "./types.ts";
 import type { Design } from "./wrap/parcel.ts";
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
@@ -29,3 +29,9 @@ export const createGift = (g: { item: { id: string }; design: Design; tag: { to:
 
 export const getGift = (id: string) => call<Gift>(`/api/gifts/${encodeURIComponent(id)}`);
 export const markOpened = (id: string) => call<{ openedAt: string }>(`/api/gifts/${encodeURIComponent(id)}/open`, { method: "POST" });
+export const sendVerdict = (id: string, pick: Verdict) =>
+  call<{ verdict: NonNullable<Gift["verdict"]> }>(`/api/gifts/${encodeURIComponent(id)}/verdict`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pick }),
+  });

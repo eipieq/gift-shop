@@ -3,6 +3,7 @@ import { usePath } from "./router.ts";
 import Shop from "./pages/Shop.tsx";
 import Counter from "./pages/Counter.tsx";
 import Unwrap from "./pages/Unwrap.tsx";
+import Answer from "./pages/Answer.tsx";
 
 const Lab = lazy(() => import("./pages/Lab.tsx"));
 
@@ -11,6 +12,8 @@ export default function App() {
   if (import.meta.env.DEV && path.startsWith("/lab")) return <Suspense fallback={null}><Lab /></Suspense>;
   const gift = path.match(/^\/g\/([\w-]+)/);
   if (gift) return <Unwrap id={gift[1]} />;
+  const sent = path.match(/^\/sent\/([\w-]+)/);
+  if (sent) return <Answer id={sent[1]} />;
   const wrap = path.match(/^\/wrap\/([\w-]+)/);
   if (wrap) return <Counter itemId={wrap[1]} />;
   return <Shop path={path} />;

@@ -17,6 +17,11 @@
   status = 200
 
 [[redirects]]
+  from = "/sent/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/item/*"
   to = "/index.html"
   status = 200

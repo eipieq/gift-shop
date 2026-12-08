@@ -43,7 +43,7 @@ function Home() {
       </header>
       <p className="stripe" role="note">
         <span className="stripe__emoji" aria-hidden="true">🎄</span>
-        Happy holidays from APOLLO · gift wrapping is free all season
+        How well do you know them? Pick it, wrap it, find out
         <span className="stripe__emoji" aria-hidden="true">🎁</span>
       </p>
       <main className="home">

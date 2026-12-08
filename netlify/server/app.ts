@@ -30,7 +30,11 @@ export type Gift = {
   tag: { to: string; from: string; note: string };
   createdAt: string;
   openedAt?: string;
+  // how well the sender knew them, answered after the unwrap
+  verdict?: { pick: Verdict; at: string };
 };
+export const VERDICTS = ["nailed", "close", "miss", "have"] as const;
+export type Verdict = (typeof VERDICTS)[number];
 
 const AISLES: Aisle[] = ["books", "music", "films"];
 const ITEMS = catalogue.items as Record<string, GiftItem>;
@@ -349,10 +353,23 @@ app.post("/api/gifts/:id/open", async (c) => {
   return c.json({ openedAt: gift.openedAt });
 });
 
+app.post("/api/gifts/:id/verdict", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const pick = body?.pick as Verdict;
+  if (!VERDICTS.includes(pick)) return c.json({ error: "Pick one of the answers." }, 400);
+  const s = gifts();
+  const gift = await s.get(c.req.param("id"));
+  if (!gift) return c.json({ error: "We couldn't find that gift." }, 404);
+  gift.verdict = { pick, at: new Date().toISOString() };
+  gift.openedAt ??= gift.verdict.at;
+  await s.set(gift.id, gift);
+  return c.json({ verdict: gift.verdict });
+});
+
 // Page routes are rewritten to index.html before they reach the server, but if
 // one ever does get here (`netlify serve` sends it everything), send the
 // browser to the front door with the page to open, so a gift link never dead-ends.
-export const PAGE_ROUTE = /^\/(?:(?:g|item|wrap)\/[\w-]{1,40}|books|records|films)\/?$/;
+export const PAGE_ROUTE = /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films)\/?$/;
 app.get("*", (c) => {
   const url = new URL(c.req.url);
   if (!PAGE_ROUTE.test(url.pathname)) return c.json({ error: "Not found" }, 404);

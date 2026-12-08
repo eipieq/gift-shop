@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import ParcelView from "../components/ParcelView.tsx";
 import NeonSign from "../components/NeonSign.tsx";
 import { Thing } from "../components/Shelf.tsx";
-import { getGift, markOpened } from "../api.ts";
+import { getGift, markOpened, sendVerdict } from "../api.ts";
+import { ANSWERS } from "../verdicts.ts";
 import { AISLES, whereToGet } from "../catalogue.ts";
 import { onLink } from "../router.ts";
 import { isMuted, setMuted } from "../wrap/sound.ts";
 import type { Design, Parcel, Phase } from "../wrap/parcel.ts";
-import type { Gift } from "../types.ts";
+import type { Gift, Verdict } from "../types.ts";
 
 export default function Unwrap({ id }: { id: string }) {
   const [gift, setGift] = useState<Gift | null>(null);
@@ -15,6 +16,7 @@ export default function Unwrap({ id }: { id: string }) {
   const [phase, setPhase] = useState<Phase>("wrapped");
   const [hint, setHint] = useState("");
   const [muted, setMute] = useState(isMuted);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const parcel = useRef<Parcel | null>(null);
   const reveal = useRef<HTMLElement>(null);
 
@@ -22,6 +24,7 @@ export default function Unwrap({ id }: { id: string }) {
     getGift(id).then(
       (g) => {
         setGift(g);
+        setVerdict(g.verdict?.pick ?? null);
         setPhase("tearing");
         document.title = g.tag.to ? `${g.tag.to}, a gift for you · APOLLO` : "A gift for you · APOLLO";
       },
@@ -138,6 +141,25 @@ export default function Unwrap({ id }: { id: string }) {
                 <figcaption>from the shop</figcaption>
               </figure>
             )}
+            <div className="verdict">
+              <p className="verdict__q">{tag.from ? `How well does ${tag.from} know you?` : "How well do they know you?"}</p>
+              <div className="verdict__picks">
+                {ANSWERS.map((a) => (
+                  <button
+                    key={a.pick}
+                    className={`verdict__pick ${verdict === a.pick ? "is-on" : ""}`}
+                    aria-pressed={verdict === a.pick}
+                    onClick={() => {
+                      const before = verdict;
+                      setVerdict(a.pick);
+                      sendVerdict(gift.id, a.pick).catch(() => setVerdict(before));
+                    }}
+                  >
+                    {a.emoji} {a.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <ul className="where">
               {whereToGet(item).map((w) => (
                 <li key={w.href}>

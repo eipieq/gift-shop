@@ -176,6 +176,9 @@ export default function Counter({ itemId }: { itemId: string }) {
                   <a className="ghost" href={sent} target="_blank" rel="noreferrer">
                     Open it yourself ↗
                   </a>
+                  <a className="ghost" href={sent.replace("/g/", "/sent/")} onClick={onLink}>
+                    See their answer
+                  </a>
                 </div>
                 <p className="sent__again">
                   <button className="link-button" onClick={() => setSent(null)}>
