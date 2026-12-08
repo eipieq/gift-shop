@@ -1,0 +1,33 @@
+# si:otto: the clerk at APOLLO, who helps a shopper pick a gift from the shop's shelves.
+# The .silicon form of silicon.yaml, for Silicon 8 and Omni 2 (the yaml runs on the interpreter's bundled Omni).
+#
+# Nobody DMs Otto: he has no apps. Each shopper's message comes in on his local ting endpoint as
+#   {"tings": [{"type": "shop.ask", "data": {"shopper": "shop-<id>", "message": "..."}}]}
+# one session per shopper, so he remembers what they told him. His answer is the JSON persona.md asks for,
+# kept in state[shopper] and logged.
+#
+# Install with scripts/otto-install.sh (it writes shelves.md next to this file), then:
+#   silicon connect ~/silicons/otto/otto.silicon
+# The model needs an omni account that can run Claude: omni account create, then omni auth login.
+
+id    = "si:otto"
+token = ! cat "$HOME/.silicon/otto.stk"
+apps  = []
+
+models:
+    clerk   = claude/sonnet/latest/low
+    default = clerk
+
+isi clerk:
+    model = clerk
+    dna   = [persona.md, shelves.md]
+
+on ting.shop.ask:
+    send(isi.clerk, ting.message, session=ting.data.shopper)
+
+on isi.clerk.reply:
+    state[reply.session] = reply.json
+    log(f"{reply.session}: {reply.text}")
+
+on failed:
+    log(f"{event.what}: {event.error}")

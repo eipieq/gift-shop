@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Answers one shopper through si:otto running in the silicon interpreter (otto.silicon), instead of the Claude API.
+
+Same contract as bin/otto-answer, so the shop can use it with OTTO_ANSWER=<this file>:
+  stdin:  {"turns": [{"role": "user" | "clerk", "text": "..."}, ...]}   (the whole chat, last turn the shopper's)
+  stdout: {"reply": "...", "picks": ["shelf-id", ...]}
+  exit 1 with a one-line reason on stderr when there's no answer; the shop then falls back to its shelves.
+
+It posts the newest message as a `shop.ask` ting to the running silicon and waits for Otto's reply in that shopper's
+session history. Each chat keeps one interpreter session, found again by the chat's first question and answer.
+
+  OTTO_TING_URL  the silicon's ting endpoint (`silicon run otto.silicon --port N` serves http://127.0.0.1:N/ting)
+  OTTO_STATE     the silicon's state folder (its --state, or the one `silicon run` printed)
+  OTTO_WAIT      seconds to wait for Otto (default 40; the shop gives up at 45)
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+import uuid
+
+URL = os.environ.get("OTTO_TING_URL", "http://127.0.0.1:18920/ting")
+STATE = os.environ.get("OTTO_STATE", "")
+WAIT = float(os.environ.get("OTTO_WAIT", "40"))
+
+
+def norm(text):
+    return re.sub(r"\s+", " ", text).strip()[:600]   # as the shop's route clips each turn
+
+
+def chat_key(first_question, first_answer):
+    return hashlib.sha256(f"{norm(first_question)}\n{norm(first_answer)}".encode()).hexdigest()[:24]
+
+
+def answers(history):
+    """Otto's replies in a session history file, oldest first."""
+    try:
+        text = open(history).read()
+    except FileNotFoundError:
+        return []
+    return [a.strip() for a in re.split(r"(?m)^clerk: ", text)[1:]]
+
+
+def parse(reply):
+    """The JSON object Otto answered with: the whole reply, a ```json block, or the first {...}."""
+    for candidate in (reply, *re.findall(r"```(?:json)?\s*(\{.*?\})\s*```", reply, re.S), *re.findall(r"\{.*\}", reply, re.S)):
+        try:
+            out = json.loads(candidate.split("\n\nuser: ")[0])
+            if isinstance(out, dict) and isinstance(out.get("reply"), str):
+                return out
+        except ValueError:
+            continue
+    raise ValueError("Otto's reply has no JSON answer in it")
+
+
+def main():
+    if not STATE:
+        sys.exit("OTTO_STATE is not set: give the silicon's state folder")
+    turns = [t for t in (json.load(sys.stdin).get("turns") or []) if isinstance(t, dict) and str(t.get("text", "")).strip()]
+    if not turns or turns[-1].get("role") != "user":
+        sys.exit("no question from the shopper")
+
+    sessions_file = os.path.join(STATE, "shop-sessions.json")
+    sessions = json.load(open(sessions_file)) if os.path.exists(sessions_file) else {}
+    if len(turns) >= 3 and turns[1].get("role") == "clerk":
+        session = sessions.get(chat_key(turns[0]["text"], turns[1]["text"]))
+        if not session:
+            sys.exit("this chat's session isn't known here (was the silicon restarted with a new state folder?)")
+    else:
+        session = "shop-" + uuid.uuid4().hex[:10]
+
+    history = os.path.join(STATE, "history", f"clerk:{session}.txt")
+    before = len(answers(history))
+    ting = {"tings": [{"id": uuid.uuid4().hex, "type": "shop.ask", "data": {"shopper": session, "message": turns[-1]["text"]}, "metadata": {}}]}
+    req = urllib.request.Request(URL, json.dumps(ting).encode(), {"Content-Type": "application/json"})
+    urllib.request.urlopen(req, timeout=10).close()
+
+    end = time.time() + WAIT
+    while time.time() < end:
+        got = answers(history)
+        if len(got) > before:
+            out = parse(got[-1])
+            reply, picks = out["reply"].strip(), [p for p in out.get("picks") or [] if isinstance(p, str)]
+            if len(turns) == 1:
+                sessions[chat_key(turns[0]["text"], reply)] = session
+                tmp = sessions_file + ".tmp"
+                json.dump(sessions, open(tmp, "w"))
+                os.replace(tmp, sessions_file)
+            json.dump({"reply": reply, "picks": picks}, sys.stdout)
+            return
+        time.sleep(0.25)
+    sys.exit(f"Otto didn't answer within {WAIT:.0f}s")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError) as e:
+        sys.exit(f"{e.__class__.__name__}: {e}")

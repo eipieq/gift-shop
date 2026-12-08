@@ -11,10 +11,10 @@ silicon="${SILICON_BIN:-$HOME/.local/share/silicon/bin/silicon}"
 
 mkdir -p "$home/workspace"
 chmod 700 "$home"
-cp "$repo/silicons/otto/silicon.yaml" "$repo/silicons/otto/persona.md" "$home/"
+cp "$repo/silicons/otto/silicon.yaml" "$repo/silicons/otto/otto.silicon" "$repo/silicons/otto/persona.md" "$home/"
 mkdir -p "$home/bin"
-cp "$repo/silicons/otto/bin/otto-answer" "$repo/silicons/otto/bin/otto-answer.py" "$home/bin/"
-chmod +x "$home/bin/otto-answer"
+cp "$repo/silicons/otto/bin/otto-answer" "$repo/silicons/otto/bin/otto-answer.py" "$repo/silicons/otto/bin/otto-via-interpreter" "$home/bin/"
+chmod +x "$home/bin/otto-answer" "$home/bin/otto-via-interpreter"
 
 # Otto's own Python with the Claude SDK, for bin/otto-answer: the system python3 usually doesn't have it.
 [ -x "$home/.venv/bin/python3" ] || python3 -m venv "$home/.venv"
