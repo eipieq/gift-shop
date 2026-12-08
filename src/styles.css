@@ -85,7 +85,7 @@ p { margin: 0; }
 }
 .topbar__home { text-decoration: none; }
 .topbar__mark { display: block; font: 400 30px/1 var(--serif); letter-spacing: 0.07em; }
-.topbar__aisles { display: flex; align-items: center; gap: 0.6em; font: 400 17px/1 var(--serif); letter-spacing: 0.04em; text-transform: uppercase; text-shadow: var(--shade); }
+.topbar__aisles { display: flex; align-items: center; gap: 0.6em; font: 400 17px/1 var(--serif); letter-spacing: 0.02em; text-transform: uppercase; text-shadow: var(--shade); }
 .topbar__aisles a { text-decoration: none; padding: 6px 0; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .topbar__aisles a:hover, .topbar__aisles a[aria-current="page"] { text-decoration-line: underline; }
 @media (max-width: 560px) {
@@ -112,14 +112,14 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 /* The announcement stripe: a narrow band of holiday red under the sign. */
 .stripe {
   overflow: hidden; padding: 10px 0; background: var(--red); color: var(--vellum);
-  font: 700 13px/1.3 var(--sans); font-variation-settings: "ROND" 0;
-  letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+  font: 500 16px/1.3 var(--sans); font-variation-settings: "ROND" 0;
+  letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap;
 }
 .stripe__track { display: flex; width: max-content; animation: stripe 40s linear infinite; }
 .stripe:hover .stripe__track { animation-play-state: paused; }
-.stripe__run { display: flex; align-items: center; gap: 40px; padding-right: 40px; }
+.stripe__run { display: flex; align-items: center; gap: 28px; padding-right: 28px; }
 .stripe__line { display: inline-flex; align-items: center; gap: 8px; }
-.stripe__emoji { font-size: 15px; letter-spacing: 0; }
+.stripe__emoji { font-size: 16px; letter-spacing: 0; }
 @keyframes stripe { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   .stripe__track { animation: none; }
@@ -164,7 +164,7 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 /* the aisles run the full width of the name: big type, the gaps take up the rest */
 .masthead__aisles {
   display: flex; align-items: center; justify-content: space-between;
-  font: 400 calc(var(--title) * 0.33)/1 var(--serif); letter-spacing: 0.04em; text-transform: uppercase;
+  font: 400 calc(var(--title) * 0.33)/1 var(--serif); letter-spacing: 0.02em; text-transform: uppercase;
   color: var(--vellum); text-shadow: var(--shade);
 }
 .masthead__aisles a { text-decoration: none; padding: 4px 0; }
@@ -239,7 +239,7 @@ button.chart-card:hover .chart-card__cover { transform: translateY(-3px); }
 
 .chart-row { margin-bottom: 30px; }
 .chart-row__label {
-  font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--board);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--board);
   padding-bottom: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--line);
 }
 .chart-row__track {
