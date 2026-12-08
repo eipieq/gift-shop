@@ -511,3 +511,6 @@ label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 .parcel-view .gift-stage[data-over] { cursor: grab; }
 .parcel-view .gift-stage[data-pulling] { cursor: grabbing; }
 .parcel-view .gift-box { position: absolute; pointer-events: none; visibility: hidden; }
+
+/* the text smile comes from a fallback font with thin strokes; thicken it to sit with bold Allo */
+.smile { -webkit-text-stroke: 0.05em currentColor; }
