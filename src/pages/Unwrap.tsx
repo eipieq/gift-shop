@@ -32,7 +32,7 @@ export default function Unwrap({ id }: { id: string }) {
   useEffect(() => {
     if (phase !== "open" || !gift) return;
     markOpened(gift.id).catch(() => {});
-    const t = setTimeout(() => reveal.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), gift.item.aisle === "music" ? 1500 : 700);
+    const t = setTimeout(() => reveal.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), gift.item.aisle === "music" ? 2600 : 1900);
     return () => clearTimeout(t);
   }, [phase, gift]);
 
