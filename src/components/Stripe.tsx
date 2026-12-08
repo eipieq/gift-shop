@@ -1,23 +1,20 @@
-const LINES: { text: string; emoji: string }[] = [
-  { text: "Happy holidays from APOLLO", emoji: "🎄" },
-  { text: "How well do you know them?", emoji: "💝" },
-  { text: "Pick it, wrap it, find out", emoji: "🎁" },
-];
+const LINE = "Happy holidays";
+const EMOJI = "🎄 ⭐⭐⭐";
 
-// The holiday banner under the sign: bold, moving slowly to the left.
+// The holiday banner under the sign: one greeting, moving slowly to the left.
 export default function Stripe() {
   const run = (
     <span className="stripe__run">
-      {[...LINES, ...LINES].map(({ text, emoji }, i) => (
+      {Array.from({ length: 10 }, (_, i) => (
         <span key={i} className="stripe__line">
-          <span className="stripe__emoji">{emoji}</span>
-          {text}
+          {LINE}
+          <span className="stripe__emoji">{EMOJI}</span>
         </span>
       ))}
     </span>
   );
   return (
-    <div className="stripe" role="note" aria-label={LINES.map((l) => l.text).join(". ")}>
+    <div className="stripe" role="note" aria-label={LINE}>
       <div className="stripe__track" aria-hidden="true">
         {run}
         {run}
