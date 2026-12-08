@@ -1,9 +1,3 @@
-@font-face { font-family: "BDO Grotesk"; src: url("/fonts/BDOGrotesk-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "BDO Grotesk"; src: url("/fonts/BDOGrotesk-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "BDO Grotesk"; src: url("/fonts/BDOGrotesk-DemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "BDO Grotesk"; src: url("/fonts/BDOGrotesk-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-/* BDO Grotesk by Lokal Container, SIL OFL 1.1 (public/fonts/OFL.txt) */
-
 /* APOLLO: a small shop for books, records and films, wrapped for giving.
    Light and plain, Arial for reading, a marker hand for anything a shopkeeper
    would write, and the neon sign as the one bright thing. */
@@ -102,14 +96,14 @@ p { margin: 0; }
 
 /* ---------------- The shop front ---------------- */
 /* The masthead: one painted sign board in navy. The name is set in
-   Hedvig Letters Serif and the aisles in BDO Grotesk, in the same cream paint with
+   Hedvig Letters Serif and the aisles in Allo, in the same cream paint with
    the same small solid gilt shade, over a grainy board. */
 :root {
   --board: #16284a;
   --gilt: #cfae62;
   --vellum: #f3ebd6;
   --serif: "Hedvig Letters Serif", "Iowan Old Style", Georgia, serif;
-  --sans: "BDO Grotesk", Arial, sans-serif;
+  --sans: "Allo", Arial, sans-serif; /* Allo by Josh Puckett, set sharp: roundness 0 */
   --shade: 0.035em 0.035em 0 var(--gilt);
 }
 html:has(.home), body:has(.home) { background: #f7f7f7; }
@@ -118,7 +112,7 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 /* The announcement stripe: a narrow band of holiday red under the sign. */
 .stripe {
   overflow: hidden; padding: 9px 0; background: var(--red); color: var(--vellum);
-  font: 500 14px/1.3 var(--sans);
+  font: 500 14px/1.3 var(--sans); font-variation-settings: "ROND" 0;
   letter-spacing: 0; text-transform: uppercase; white-space: nowrap;
 }
 .stripe__track { display: flex; width: max-content; animation: stripe 40s linear infinite; }
@@ -184,8 +178,8 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 }
 
 /* ---------------- UI kit: Radix Themes, set to APOLLO ---------------- */
-/* Navy from the sign as the accent, small sharp corners,
-   BDO Grotesk for all text; Hedvig only for the APOLLO logo. */
+/* Navy from the sign as the accent, small sharp corners to go with Allo at
+   roundness 0, Allo for all text; Hedvig only for the APOLLO logo. */
 .radix-themes {
   --default-font-family: var(--sans);
   --heading-font-family: var(--sans);
@@ -196,6 +190,7 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
   --accent-a8: rgba(22, 40, 74, 0.45); --accent-a11: rgba(22, 40, 74, 0.92);
   --focus-8: #16284a;
 }
+.radix-themes { font-variation-settings: "ROND" 0; }
 
 /* ---------------- The first screen: find something, or see what's trending ---------------- */
 .front { min-height: 100svh; display: flex; flex-direction: column; }
@@ -238,7 +233,7 @@ button.chart-card:hover .chart-card__cover { transform: translateY(-3px); }
 .charts__head { margin-bottom: 26px; }
 .charts__title { font: 500 clamp(32px, 4.4vw, 46px)/1.05 var(--sans); letter-spacing: 0; color: var(--board); }
 .charts__note, .charts__source, .charts__error, .chart-row__label, .chart-card__title, .chart-card__by, .chart-card__rank {
-  font-family: var(--sans);
+  font-family: var(--sans); font-variation-settings: "ROND" 0;
 }
 .charts__note { margin-top: 8px; font-size: 16px; color: var(--muted); }
 .charts__source { margin-top: 6px; font-size: 12px; color: var(--muted); }
