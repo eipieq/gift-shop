@@ -89,11 +89,11 @@ p { margin: 0; }
 .topbar__aisles a[aria-current="page"] { background: var(--ink); color: #fff; }
 
 /* ---------------- The shop front ---------------- */
-/* The masthead: one painted sign board in library green. The name and the
+/* The masthead: one painted sign board in navy. The name and the
    aisles are both set in Hedvig Letters Serif, in the same cream paint with
    the same small solid gilt shade, over a grainy board. */
 :root {
-  --library: #193b2d;
+  --board: #16284a;
   --gilt: #cfae62;
   --vellum: #f3ebd6;
   --serif: "Hedvig Letters Serif", "Iowan Old Style", Georgia, serif;
@@ -114,12 +114,12 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 .masthead {
   position: relative; isolation: isolate; overflow: hidden;
   /* one size drives the sign: the name, and the aisles set to the name's width */
-  --title: clamp(60px, min(17vw, 19vh), 196px);
+  --title: clamp(48px, min(13vw, 14vh), 150px);
   height: 42vh; min-height: 270px; padding: 0 20px;
   display: grid; place-content: center; justify-items: stretch; gap: calc(var(--title) * 0.16);
   background:
     radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
-    var(--library);
+    var(--board);
   color: var(--vellum);
 }
 /* grain over the board: light specks and dark specks, so it reads as texture, not haze */
@@ -150,11 +150,11 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 /* the aisles run the full width of the name: big type, the gaps take up the rest */
 .masthead__aisles {
   display: flex; align-items: center; justify-content: space-between;
-  font: 400 calc(var(--title) * 0.255)/1 var(--serif); letter-spacing: 0.12em; text-transform: uppercase;
+  font: 400 calc(var(--title) * 0.33)/1 var(--serif); letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--vellum); text-shadow: var(--shade);
 }
 .masthead__aisles a { text-decoration: none; padding: 4px 0; }
-.masthead__aisles a:last-child { margin-right: -0.12em; } /* the tracking after the last letter */
+.masthead__aisles a:last-child { margin-right: -0.04em; } /* the tracking after the last letter */
 .masthead__aisles a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
 .masthead__dot { opacity: 0.8; }
 @media (max-width: 560px) {
