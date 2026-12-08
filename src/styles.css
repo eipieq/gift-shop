@@ -113,8 +113,10 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 
 .masthead {
   position: relative; isolation: isolate; overflow: hidden;
-  height: 30vh; min-height: 210px; padding: 0 20px;
-  display: grid; place-content: center; justify-items: center; gap: clamp(10px, 2vh, 18px);
+  /* one size drives the sign: the name, and the aisles set to the name's width */
+  --title: clamp(60px, min(17vw, 19vh), 196px);
+  height: 42vh; min-height: 270px; padding: 0 20px;
+  display: grid; place-content: center; justify-items: stretch; gap: calc(var(--title) * 0.16);
   background:
     radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
     var(--library);
@@ -135,7 +137,7 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 }
 .masthead__word {
   margin: 0;
-  font: 400 clamp(54px, min(16vw, 14vh), 172px)/0.86 var(--serif);
+  font: 400 var(--title)/0.86 var(--serif); text-align: center;
   letter-spacing: 0.07em; margin-right: -0.07em; /* the tracking after the last letter */
   /* the paint has the board's grain in it: a speckled fill clipped to the letters */
   color: transparent;
@@ -145,24 +147,18 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
   -webkit-background-clip: text; background-clip: text;
   filter: drop-shadow(0.035em 0.035em 0 var(--gilt));
 }
+/* the aisles run the full width of the name: big type, the gaps take up the rest */
 .masthead__aisles {
-  display: flex; align-items: center; gap: 0.7em;
-  font: 400 clamp(15px, 2.4vh, 22px)/1 var(--serif); letter-spacing: 0.22em; text-transform: uppercase;
+  display: flex; align-items: center; justify-content: space-between;
+  font: 400 calc(var(--title) * 0.255)/1 var(--serif); letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--vellum); text-shadow: var(--shade);
 }
-/* painted rules either side, in the same cream with the same shade */
-.masthead__aisles::before, .masthead__aisles::after {
-  content: ""; width: clamp(22px, 7vw, 70px); height: 2px; background: currentColor;
-  box-shadow: 0.035em 0.035em 0 var(--gilt);
-}
-.masthead__aisles a { text-decoration: none; margin-right: -0.22em; padding: 6px 0; }
+.masthead__aisles a { text-decoration: none; padding: 4px 0; }
+.masthead__aisles a:last-child { margin-right: -0.12em; } /* the tracking after the last letter */
 .masthead__aisles a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
 .masthead__dot { opacity: 0.8; }
 @media (max-width: 560px) {
   .stripe { font-size: 11px; letter-spacing: 0.03em; padding: 8px 14px; }
-  .masthead__aisles { font-size: 13px; letter-spacing: 0.16em; gap: 0.6em; }
-  .masthead__aisles a { margin-right: -0.16em; }
-  .masthead__aisles::before, .masthead__aisles::after { display: none; }
 }
 
 /* ---------------- Shelves ---------------- */
