@@ -32,6 +32,16 @@
   status = 200
 
 [[redirects]]
+  from = "/find"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/trending"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/books"
   to = "/index.html"
   status = 200

@@ -14,6 +14,14 @@ export const searchStockroom = (aisle: Aisle, q: string) =>
 export type Chart = Record<Aisle, GiftItem[]>;
 export const getCharts = () => call<{ updated: string; trending: Chart; christmas: Chart }>("/api/charts");
 
+export const resolveLink = (url: string) =>
+  call<{ site: string; query: string; items: GiftItem[] }>(`/api/link?url=${encodeURIComponent(url)}`);
+
+export async function searchEverywhere(q: string): Promise<Record<Aisle, GiftItem[]>> {
+  const [books, music, films] = await Promise.all((["books", "music", "films"] as Aisle[]).map((a) => searchStockroom(a, q).catch(() => [])));
+  return { books, music, films };
+}
+
 export const getItem = (id: string) => call<GiftItem>(`/api/item/${encodeURIComponent(id)}`);
 
 export const createGift = (g: { item: { id: string }; design: Design; tag: { to: string; from: string; note: string } }) =>

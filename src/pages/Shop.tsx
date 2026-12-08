@@ -1,8 +1,11 @@
 import { Fragment, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
-import Charts from "../components/Charts.tsx";
+import Charts, { useCharts } from "../components/Charts.tsx";
+import FindForm from "../components/FindForm.tsx";
+import Find from "./Find.tsx";
 import Shelf, { Thing } from "../components/Shelf.tsx";
-import { AISLES, aisleName, itemsOn, shelvesFor, whereToGet, type Aisle } from "../catalogue.ts";
+import { AISLES, aisleName, art, itemsOn, shelvesFor, whereToGet, type Aisle } from "../catalogue.ts";
 import { onLink } from "../router.ts";
 import { searchStockroom } from "../api.ts";
 import { remember, shelfOf, useItem } from "../useItem.ts";
@@ -14,16 +17,18 @@ export const aislePath = (a: Aisle) => `/${a === "music" ? "records" : a}`;
 export default function Shop({ path }: { path: string }) {
   const item = path.match(/^\/item\/([\w-]+)/);
   if (item) return <ItemPage id={item[1]} />;
+  if (path === "/find") return <Find />;
+  if (path === "/trending") return <TrendingPage />;
   const aisle = AISLE_PATHS[path.replace(/^\/|\/$/g, "")];
   if (aisle) return <AislePage aisle={aisle} />;
   return <Home />;
 }
 
 // ---------------------------------------------------------------- the shop front
-// Being rebuilt section by section: the sign, the stripe, then the charts.
+// The shop front: the sign, the stripe, then find-something and trending, filling the first screen.
 function Home() {
   return (
-    <>
+    <div className="front">
       <header className="masthead">
         <h1 className="masthead__word">APOLLO</h1>
         <nav className="masthead__aisles" aria-label="Aisles">
@@ -42,10 +47,48 @@ function Home() {
         </nav>
       </header>
       <p className="stripe" role="note">
-        <span className="stripe__emoji" aria-hidden="true">🎄</span>
         How well do you know them? Pick it, wrap it, find out
-        <span className="stripe__emoji" aria-hidden="true">🎁</span>
       </p>
+      <main className="home hero">
+        <section className="hero__find" aria-labelledby="find-title">
+          <h2 id="find-title" className="hero__title">
+            Find something for them
+          </h2>
+          <FindForm />
+          <p className="hero__sources">Paste a link from Amazon, Apple, Spotify, MUBI, Goodreads or Letterboxd</p>
+        </section>
+        <TrendingCard />
+      </main>
+    </div>
+  );
+}
+
+// A way into the trending page: the top book, record and film this week.
+function TrendingCard() {
+  const { data } = useCharts();
+  const covers = data ? [data.trending.books[0], data.trending.music[0], data.trending.films[0]].filter(Boolean) : [];
+  return (
+    <a className="hero__trending" href="/trending" onClick={onLink}>
+      <span className="hero__covers" aria-hidden="true">
+        {covers.map((c) => (
+          <img key={c.id} className={`hero__cover hero__cover--${c.aisle}`} src={art(c, 400)} alt="" />
+        ))}
+      </span>
+      <span className="hero__title">Trending now</span>
+      <span className="hero__go">
+        This week's bestsellers <ArrowRight className="icon" aria-hidden="true" />
+      </span>
+    </a>
+  );
+}
+
+function TrendingPage() {
+  useEffect(() => {
+    document.title = "Trending · APOLLO";
+  }, []);
+  return (
+    <>
+      <TopBar />
       <main className="home">
         <Charts />
       </main>
@@ -161,7 +204,7 @@ function ItemPage({ id }: { id: string }) {
       <main>
        <div className="item-page">
         <a className="back" href={aislePath(item.aisle)} onClick={onLink}>
-          ← {aisleName(item.aisle)}
+          <ArrowLeft className="icon" aria-hidden="true" /> {aisleName(item.aisle)}
         </a>
         <div className="item-page__layout">
           <div className="item-page__thing">
@@ -191,7 +234,7 @@ function ItemPage({ id }: { id: string }) {
               {whereToGet(item).map((w) => (
                 <li key={w.href}>
                   <a href={w.href} target="_blank" rel="noreferrer">
-                    {w.label} ↗
+                    {w.label} <ArrowUpRight className="icon" aria-hidden="true" />
                   </a>
                 </li>
               ))}

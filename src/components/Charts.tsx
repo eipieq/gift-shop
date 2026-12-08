@@ -8,7 +8,7 @@ import type { Aisle, GiftItem } from "../types.ts";
 // What people are buying right now (Apple's top-paid charts), fetched once per visit.
 type Charts = Awaited<ReturnType<typeof getCharts>>;
 let pending: Promise<Charts> | null = null;
-function useCharts() {
+export function useCharts() {
   const [data, setData] = useState<Charts | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -31,7 +31,7 @@ function useCharts() {
   return { data, error };
 }
 
-const ROWS: { aisle: Aisle; name: string }[] = [
+export const ROWS: { aisle: Aisle; name: string }[] = [
   { aisle: "books", name: "Books" },
   { aisle: "music", name: "Records" },
   { aisle: "films", name: "Films" },
@@ -81,7 +81,7 @@ function ChartSection({ id, title, note, chart, error, tone }: { id: string; tit
   );
 }
 
-function ChartRow({ aisle, name, items }: { aisle: Aisle; name: string; items?: GiftItem[] }) {
+export function ChartRow({ aisle, name, items, ranked = true }: { aisle: Aisle; name: string; items?: GiftItem[]; ranked?: boolean }) {
   if (items && items.length === 0) return null;
   return (
     <div className={`chart-row chart-row--${aisle}`}>
@@ -94,7 +94,7 @@ function ChartRow({ aisle, name, items }: { aisle: Aisle; name: string; items?: 
                   <span className="chart-card__cover">
                     <img src={art(item, 400)} alt="" loading="lazy" decoding="async" />
                   </span>
-                  <span className="chart-card__rank">{i + 1}</span>
+                  {ranked && <span className="chart-card__rank">{i + 1}</span>}
                   <span className="chart-card__title">{item.title}</span>
                   {item.creator && <span className="chart-card__by">{item.creator}</span>}
                 </a>

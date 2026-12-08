@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
 import ParcelView from "../components/ParcelView.tsx";
 import { PaperSwatch, StickerSwatch } from "../components/Swatches.tsx";
@@ -104,7 +105,7 @@ export default function Counter({ itemId }: { itemId: string }) {
           <section className="counter__stage" aria-label="Your gift">
             <div className="counter__stagebar">
               <a className="back" href={`/item/${item.id}`} onClick={onLink}>
-                ← {item.title}
+                <ArrowLeft className="icon" aria-hidden="true" /> {item.title}
               </a>
               <button
                 className="sound-toggle"
@@ -174,7 +175,7 @@ export default function Counter({ itemId }: { itemId: string }) {
                     </button>
                   )}
                   <a className="ghost" href={sent} target="_blank" rel="noreferrer">
-                    Open it yourself ↗
+                    Open it yourself <ArrowUpRight className="icon" aria-hidden="true" />
                   </a>
                   <a className="ghost" href={sent.replace("/g/", "/sent/")} onClick={onLink}>
                     See their answer

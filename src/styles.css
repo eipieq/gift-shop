@@ -31,6 +31,7 @@ p { margin: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hand { font-family: var(--hand); font-weight: 400; }
+.icon { width: 1em; height: 1em; vertical-align: -0.14em; flex: none; }
 .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .notice { color: var(--muted); padding: 80px 0; text-align: center; font-size: 17px; }
 .notice.hand { font-size: 26px; }
@@ -39,7 +40,7 @@ p { margin: 0; }
 .primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border: 0; border-radius: 999px; padding: 15px 26px; min-height: 48px;
-  background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; text-align: center;
+  background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; text-align: center;
   transition: background 0.15s, transform 0.15s;
 }
 .primary:hover { background: #000; }
@@ -114,7 +115,6 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
   font: 500 13px/1.3 var(--sans); font-variation-settings: "ROND" 0;
   letter-spacing: 0.04em; text-transform: uppercase; text-align: center;
 }
-.stripe__emoji { letter-spacing: 0; font-size: 1.15em; margin: 0 0.6em; }
 
 .masthead {
   position: relative; isolation: isolate; overflow: hidden;
@@ -164,6 +164,65 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 .masthead__dot { opacity: 0.8; }
 @media (max-width: 560px) {
   .stripe { font-size: 11px; letter-spacing: 0.03em; padding: 8px 14px; }
+}
+
+/* ---------------- The first screen: find something, or see what's trending ---------------- */
+.front { min-height: 100svh; display: flex; flex-direction: column; }
+.hero { flex: 1; display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 0; }
+.hero__find, .hero__trending { display: flex; flex-direction: column; justify-content: center; padding: 48px max(24px, 6vw); }
+.hero__title { font: 400 clamp(30px, 3.4vw, 44px)/1.05 var(--serif); letter-spacing: 0; color: var(--board); }
+.hero__sources, .hero__go, .find-form input, .find__note, .confirm__q, .confirm__by, .primary, .ghost {
+  font-family: var(--sans); font-variation-settings: "ROND" 0;
+}
+.hero__sources { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.find-form {
+  display: flex; align-items: center; gap: 6px; max-width: 560px; margin-top: 22px; padding: 5px;
+  background: #fff; border: 1px solid #d8d8d4; border-radius: 999px;
+}
+.find-form:focus-within { border-color: var(--board); }
+.find-form input { flex: 1; min-width: 0; border: 0; background: none; padding: 10px 16px; font-size: 16px; outline: none; }
+.find-form button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--board); color: #fff; font-size: 19px; }
+.hero__trending { gap: 14px; background: #fff; border-left: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.hero__covers { display: flex; align-items: flex-end; height: 210px; margin-bottom: 10px; }
+.hero__cover { height: 190px; width: auto; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 14px 26px -14px rgba(0,0,0,.5); transition: transform 0.25s ease; }
+.hero__cover--music { height: 150px; }
+.hero__cover + .hero__cover { margin-left: -26px; }
+.hero__cover:nth-child(1) { transform: rotate(-5deg); }
+.hero__cover:nth-child(2) { position: relative; z-index: 1; }
+.hero__cover:nth-child(3) { transform: rotate(5deg); }
+.hero__trending:hover .hero__cover:nth-child(1) { transform: rotate(-8deg) translateX(-6px); }
+.hero__trending:hover .hero__cover:nth-child(3) { transform: rotate(8deg) translateX(6px); }
+.hero__go { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); }
+.hero__go .icon { transition: transform 0.2s ease; }
+.hero__trending:hover .hero__go { color: var(--board); }
+.hero__trending:hover .hero__go .icon { transform: translateX(3px); }
+@media (max-width: 800px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero__find, .hero__trending { padding: 36px 20px; }
+  .hero__trending { border-left: 0; border-top: 1px solid var(--line); }
+  .hero__covers { height: 160px; }
+  .hero__cover { height: 140px; }
+  .hero__cover--music { height: 110px; }
+}
+
+/* ---------------- Find: search results, and a link's match to confirm ---------------- */
+.find { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+.find > .find-form { margin: 0 0 36px; }
+.find__title { font: 400 clamp(28px, 3.6vw, 38px)/1.1 var(--serif); letter-spacing: 0; color: var(--board); margin-bottom: 24px; }
+.find__note { color: var(--muted); font-size: 16px; padding: 24px 0; }
+.confirm { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; max-width: 860px; padding: 36px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+.confirm__thing { display: grid; place-items: center; min-width: 200px; }
+.confirm__q { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--board); }
+.confirm__title { font: 400 clamp(28px, 3.6vw, 40px)/1.08 var(--serif); margin-top: 10px; }
+.confirm__by { color: var(--muted); font-size: 15px; margin-top: 8px; }
+.confirm__wrap { margin-top: 26px; background: var(--board); }
+.confirm__wrap:hover { background: #0e1c36; }
+.find__others { margin-top: 40px; }
+button.chart-card { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+button.chart-card:hover .chart-card__cover { transform: translateY(-3px); }
+.chart-card--music .chart-card__cover { aspect-ratio: 1; }
+@media (max-width: 640px) {
+  .confirm { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 28px 20px; gap: 24px; }
 }
 
 /* ---------------- How well did you know them ---------------- */
@@ -437,9 +496,6 @@ label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
   .item-page__thing { min-height: 380px; padding: 28px; }
 }
 @media (max-width: 640px) {
-  .topbar { padding: 8px 12px; }
-  .topbar__aisles a { padding: 7px 10px; font-size: 14px; }
-  .topbar__mark { font-size: 18px; }
   .shelf-item { width: 168px; grid-template-rows: 200px 14px auto auto auto; padding: 0 10px; }
   .shelf-item:has(.thing--music) { width: 200px; }
   .shelf-item__ledge { margin: 0 -10px; }

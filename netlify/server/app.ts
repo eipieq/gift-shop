@@ -99,7 +99,7 @@ async function toItem(r: any, aisle: Aisle): Promise<GiftItem | null> {
   return {
     id: `x-${aisle[0]}-${appleId}`,
     aisle,
-    title: title.replace(/\s*\((Unabridged|Deluxe Edition|Remastered)\)$/i, ""),
+    title: tidyTitle(title),
     creator: r.artistName ?? "",
     year: Number(String(r.releaseDate ?? "").slice(0, 4)) || undefined,
     genre: r.primaryGenreName ?? r.genres?.find((g: string) => g !== "Books"),
@@ -107,6 +107,36 @@ async function toItem(r: any, aisle: Aisle): Promise<GiftItem | null> {
     aspect: aisle === "music" ? 1 : await aspectOf(art, aisle === "films" ? 0.667 : 0.66),
     link: cleanLink(r.collectionViewUrl ?? r.trackViewUrl),
   };
+}
+
+// Closest titles first: exact, then starts the same, then contains; a creator named in the query helps.
+const norm = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\b(the|a|an)\b/g, " ").replace(/\s+/g, " ").trim();
+function rank(items: GiftItem[], query: string) {
+  const q = norm(query);
+  const score = (i: GiftItem) => {
+    const t = norm(i.title);
+    let n = t === q ? 4 : q.startsWith(t) || t.startsWith(q) ? 3 : t.includes(q) || q.includes(t) ? 2 : 0;
+    if (i.creator && norm(i.creator).split(" ").some((w) => w.length > 2 && q.includes(w))) n += 1;
+    return n;
+  };
+  return items.map((i, at) => ({ i, at, n: score(i) })).sort((a, b) => b.n - a.n || a.at - b.at).map((x) => x.i);
+}
+
+// Apple's film search barely works, so films are also looked up in its film charts:
+// overall and twelve genres, a thousand or so films people actually buy and rent.
+const FILM_GENRES = [4401, 4403, 4404, 4405, 4406, 4408, 4409, 4410, 4412, 4413, 4416, 4420];
+async function filmPool(q: string): Promise<GiftItem[]> {
+  const lists = await Promise.all([chart("topmovies"), ...FILM_GENRES.map((g) => chart("topmovies", g).catch(() => []))]);
+  const words = norm(q).split(" ").filter(Boolean);
+  const seen = new Set<string>();
+  const hits = lists.flat().filter((e) => {
+    const id = e.id?.attributes?.["im:id"];
+    const t = norm(`${e["im:name"]?.label ?? ""} ${e["im:artist"]?.label ?? ""}`);
+    if (!id || seen.has(id) || !words.every((w) => t.includes(w))) return false;
+    seen.add(id);
+    return true;
+  });
+  return (await Promise.all(hits.slice(0, 12).map((e) => chartItem(e, "films")))).filter((x): x is GiftItem => !!x);
 }
 
 async function search(aisle: Aisle, q: string): Promise<GiftItem[]> {
@@ -117,8 +147,10 @@ async function search(aisle: Aisle, q: string): Promise<GiftItem[]> {
     else if (aisle === "music") results = await itunes(`search?country=us&media=music&entity=album&limit=24&term=${term}`);
     // Apple's film search is gone; the general search still turns up feature films.
     else results = (await itunes(`search?country=us&media=all&limit=50&term=${term}`)).filter((r) => r.kind === "feature-movie");
-    const items = await Promise.all(results.slice(0, 18).map((r) => toItem(r, aisle)));
-    return items.filter((x): x is GiftItem => !!x);
+    const items = (await Promise.all(results.slice(0, 18).map((r) => toItem(r, aisle)))).filter((x): x is GiftItem => !!x);
+    if (aisle !== "films") return items;
+    const pool = await filmPool(q).catch(() => []);
+    return rank([...new Map([...pool, ...items].map((i) => [i.id, i])).values()], q).slice(0, 18);
   });
 }
 
@@ -131,6 +163,112 @@ async function lookupItem(id: string): Promise<GiftItem | null> {
     const [r] = await itunes(`lookup?country=us&id=${m[2]}`);
     return r ? toItem(r, aisle) : null;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Links: a page from a shop people buy from (Amazon, Spotify, MUBI, ...),
+// turned into the same thing in Apple's catalogue so it can be wrapped.
+// Apple links match exactly; others give us a title to look up. Only these
+// sites are ever fetched.
+// ---------------------------------------------------------------------------
+const SITES: { host: RegExp; aisle?: Aisle; name: string }[] = [
+  { host: /(^|\.)amazon\.[a-z.]+$/, name: "Amazon" },
+  { host: /(^|\.)goodreads\.com$/, aisle: "books", name: "Goodreads" },
+  { host: /(^|\.)bookshop\.org$/, aisle: "books", name: "Bookshop" },
+  { host: /(^|\.)barnesandnoble\.com$/, aisle: "books", name: "Barnes & Noble" },
+  { host: /(^|\.)audible\.com$/, aisle: "books", name: "Audible" },
+  { host: /^open\.spotify\.com$/, aisle: "music", name: "Spotify" },
+  { host: /(^|\.)bandcamp\.com$/, aisle: "music", name: "Bandcamp" },
+  { host: /(^|\.)tidal\.com$/, aisle: "music", name: "Tidal" },
+  { host: /(^|\.)deezer\.com$/, aisle: "music", name: "Deezer" },
+  { host: /(^|\.)discogs\.com$/, aisle: "music", name: "Discogs" },
+  { host: /(^|\.)mubi\.com$/, aisle: "films", name: "MUBI" },
+  { host: /(^|\.)letterboxd\.com$/, aisle: "films", name: "Letterboxd" },
+  { host: /(^|\.)netflix\.com$/, aisle: "films", name: "Netflix" },
+  { host: /(^|\.)primevideo\.com$/, aisle: "films", name: "Prime Video" },
+  { host: /^tv\.apple\.com$/, aisle: "films", name: "Apple TV" },
+];
+
+const decode = (t: string) =>
+  t.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lrm;|&rlm;|&bull;|&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+
+// "Watch In the Mood for Love (2000) on MUBI" -> "In the Mood for Love"
+function cleanTitle(t: string) {
+  return decode(t)
+    .replace(/^(watch|listen to|read)\s+/i, "")
+    .replace(/^amazon\.[a-z.]+\s*:\s*/i, "")
+    .split(/\s+[|•·]\s+|\s+-\s+(?=[^-]*$)|\s+on\s+(mubi|netflix|prime video|apple tv)\b/i)[0]
+    .replace(/\s*\((19|20)\d\d\)\s*/g, " ")
+    .replace(/\s+(directed by|by)\s+.*$/i, "")
+    .replace(/[,:]\s*by\s+.*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// The title hiding in a page's address: /films/in-the-mood-for-love, /Christmas-Tree-Farm-Laurie-Gilmore/dp/…
+function slugTitle(u: URL) {
+  const parts = u.pathname.split("/").filter(Boolean);
+  const dp = parts.findIndex((p) => p === "dp" || p === "gp");
+  const slug = dp > 0 ? parts[dp - 1] : (parts.find((p, i) => i > 0 && /[a-z]-[a-z]/i.test(p)) ?? parts.at(-1) ?? "");
+  return decodeURIComponent(slug).replace(/^\d+[-.]/, "").replace(/[-_.+]+/g, " ").trim();
+}
+
+async function fetchPage(url: URL, hops = 1): Promise<string> {
+  const res = await fetch(url, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(6000),
+    headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept-Language": "en-US,en" },
+  });
+  const next = res.headers.get("location");
+  if (res.status >= 300 && res.status < 400 && next && hops > 0) {
+    const to = new URL(next, url);
+    // follow a redirect only to the same kind of site (MUBI sends you to your country's page)
+    if (to.protocol === "https:" && SITES.some((x) => x.host.test(to.hostname) && x.host.test(url.hostname))) return fetchPage(to, hops - 1);
+  }
+  if (!res.ok) return "";
+  return (await res.text()).slice(0, 600_000);
+}
+
+async function titleFrom(url: URL, site: (typeof SITES)[number]): Promise<string> {
+  if (site.name === "Spotify") {
+    const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url.toString())}`, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+    const t = r?.ok ? (await r.json()).title : "";
+    if (t) return cleanTitle(t);
+  } else if (site.name !== "Amazon") {
+    const html = await fetchPage(url).catch(() => "");
+    const og = html.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1] ?? html.match(/<title[^>]*>([^<]+)/i)?.[1];
+    if (og && !/^(amazon|just a moment|access denied|loading)/i.test(og.trim())) return cleanTitle(og);
+  }
+  return slugTitle(url);
+}
+
+async function resolveLink(raw: string): Promise<{ site: string; query: string; items: GiftItem[] } | string> {
+  let url: URL;
+  try {
+    url = new URL(raw.match(/https?:\/\/\S+/)?.[0] ?? raw);
+  } catch {
+    return "That doesn't look like a link.";
+  }
+  const host = url.hostname.toLowerCase();
+  // Apple: the id is in the link
+  if (/(^|\.)(books|music|itunes)\.apple\.com$/.test(host)) {
+    const path = url.pathname;
+    const aisle: Aisle | null = /\/(book|audiobook)\//.test(path) ? "books" : /\/album\//.test(path) ? "music" : /\/movie\//.test(path) ? "films" : null;
+    const id = path.match(/\/id(\d+)/)?.[1] ?? path.match(/\/(\d{6,})\/?$/)?.[1];
+    if (aisle && id) {
+      const item = await lookupItem(`x-${aisle[0]}-${id}`);
+      if (item) return { site: "Apple", query: item.title, items: [item] };
+    }
+  }
+  const site = SITES.find((x) => x.host.test(host));
+  if (!site || url.protocol !== "https:") return "We can't read links from that site yet. Try searching by name.";
+  const query = await cached(`title:${url.origin}${url.pathname}`, () => titleFrom(url, site));
+  if (query.length < 2) return "We couldn't tell what that link is. Try searching by name.";
+  const aisles = site.aisle ? [site.aisle] : (["books", "films", "music"] as Aisle[]);
+  const found = await Promise.all(aisles.map(async (a) => rank(await search(a, query).catch(() => []), query)));
+  // best match from each aisle first, then the rest
+  const items = [...found.map((f) => f[0]), ...found.flatMap((f) => f.slice(1))].filter(Boolean).slice(0, 6);
+  return { site: site.name, query, items };
 }
 
 // ---------------------------------------------------------------------------
@@ -157,6 +295,7 @@ async function chart(kind: ChartKind, genre?: number): Promise<any[]> {
 const tidyTitle = (t: string) =>
   t
     .replace(/\s*[([][^)\]]*(edition|deluxe|mix|remaster|soundtrack|version|anniversary|unabridged|expanded|winner|prize)[^)\]]*[)\]]/gi, "")
+    .replace(/\s*\((19|20)\d\d\)$/, "")
     .trim();
 const isChristmas = (e: any) => XMAS.test(e["im:name"]?.label ?? "") || /holiday|christmas/i.test(e.category?.attributes?.label ?? "");
 
@@ -288,6 +427,19 @@ app.get("/api/search", async (c) => {
   }
 });
 
+app.get("/api/link", async (c) => {
+  const url = clip(c.req.query("url"), 600);
+  try {
+    const r = await resolveLink(url);
+    if (typeof r === "string") return c.json({ error: r }, 400);
+    c.header("Cache-Control", "public, max-age=3600");
+    return c.json(r);
+  } catch (err) {
+    console.error("[link]", err);
+    return c.json({ error: "We couldn't read that link. Try searching by name." }, 502);
+  }
+});
+
 app.get("/api/charts", async (c) => {
   try {
     const data = await charts();
@@ -369,7 +521,7 @@ app.post("/api/gifts/:id/verdict", async (c) => {
 // Page routes are rewritten to index.html before they reach the server, but if
 // one ever does get here (`netlify serve` sends it everything), send the
 // browser to the front door with the page to open, so a gift link never dead-ends.
-export const PAGE_ROUTE = /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films)\/?$/;
+export const PAGE_ROUTE = /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films|find|trending)\/?$/;
 app.get("*", (c) => {
   const url = new URL(c.req.url);
   if (!PAGE_ROUTE.test(url.pathname)) return c.json({ error: "Not found" }, 404);

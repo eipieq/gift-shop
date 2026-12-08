@@ -22,10 +22,11 @@ export default function Answer({ id }: { id: string }) {
   }, [id]);
 
   const who = gift?.tag.to || "They";
+  const answer = gift?.verdict ? answerFor(gift.verdict.pick) : null;
   const status = !gift
     ? error || "…"
-    : gift.verdict
-      ? `${answerFor(gift.verdict.pick).emoji} ${who} says: ${answerFor(gift.verdict.pick).label}`
+    : answer
+      ? `${who} says: ${answer.label}`
       : gift.openedAt
         ? `${who} opened it, no answer yet`
         : "Not opened yet";
@@ -36,7 +37,7 @@ export default function Answer({ id }: { id: string }) {
       <main className="answer">
         {gift && <Thing item={gift.item} size={200} lazy={false} />}
         <h1 className="answer__status" aria-live="polite">
-          {status}
+          {answer && <answer.Icon className="icon" aria-hidden="true" />} {status}
         </h1>
         {gift && <p className="answer__what">{gift.item.title}</p>}
       </main>

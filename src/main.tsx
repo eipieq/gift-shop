@@ -7,7 +7,7 @@ import "./styles.css";
 // Arriving at /?go=/g/abc (see the server's page-route fallback): open that page.
 const params = new URLSearchParams(location.search);
 const go = params.get("go");
-if (go && /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films)\/?$/.test(go)) {
+if (go && /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films|find|trending)\/?$/.test(go)) {
   params.delete("go");
   const rest = params.toString();
   history.replaceState(null, "", go + (rest ? `?${rest}` : ""));

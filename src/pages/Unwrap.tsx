@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import ParcelView from "../components/ParcelView.tsx";
 import NeonSign from "../components/NeonSign.tsx";
 import { Thing } from "../components/Shelf.tsx";
@@ -155,7 +156,7 @@ export default function Unwrap({ id }: { id: string }) {
                       sendVerdict(gift.id, a.pick).catch(() => setVerdict(before));
                     }}
                   >
-                    {a.emoji} {a.label}
+                    <a.Icon className="icon" aria-hidden="true" /> {a.label}
                   </button>
                 ))}
               </div>
@@ -164,7 +165,7 @@ export default function Unwrap({ id }: { id: string }) {
               {whereToGet(item).map((w) => (
                 <li key={w.href}>
                   <a href={w.href} target="_blank" rel="noreferrer">
-                    {w.label} ↗
+                    {w.label} <ArrowUpRight className="icon" aria-hidden="true" />
                   </a>
                 </li>
               ))}

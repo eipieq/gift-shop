@@ -16,6 +16,7 @@
     "@netlify/server": "^0.1.6",
     "allo-font": "^1.2.4",
     "hono": "^4.13.23",
+    "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
