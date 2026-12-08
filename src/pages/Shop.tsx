@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import NeonSign from "../components/NeonSign.tsx";
+import { Fragment, useEffect, useState } from "react";
 import TopBar from "../components/TopBar.tsx";
 import Shelf, { Thing } from "../components/Shelf.tsx";
 import ParcelView from "../components/ParcelView.tsx";
@@ -44,11 +43,27 @@ function Home() {
   const season = SHELVES.filter((s) => s.id.endsWith("-season"));
   return (
     <>
-      <TopBar />
+      <header className="masthead">
+        <h1 className="masthead__word">
+          APOLLO
+        </h1>
+        <nav className="masthead__aisles" aria-label="Aisles">
+          {AISLES.map((a, i) => (
+            <Fragment key={a.id}>
+              {i > 0 && (
+                <span className="masthead__dot" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              <a href={aislePath(a.id)} onClick={onLink}>
+                {a.name}
+              </a>
+            </Fragment>
+          ))}
+        </nav>
+      </header>
       <main className="home">
         <section className="front">
-          <h1 className="visually-hidden">APOLLO</h1>
-          <NeonSign />
           <p className="lede">
             Books, records and films, picked by hand for giving. Choose one, have it wrapped at the counter, and send a link. They tear the paper off.
           </p>
