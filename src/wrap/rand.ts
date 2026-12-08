@@ -12,14 +12,7 @@ export function seeded(seed: number): Rand {
   };
 }
 
-export function hashString(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
 export const range = (r: Rand, a: number, b: number) => a + (b - a) * r();
-export const pick = <T>(r: Rand, xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
 
 // Smooth 2D value noise on an integer lattice.
 export function valueNoise(seed: number) {
@@ -49,8 +42,4 @@ export function makeCanvas(w: number, h: number): HTMLCanvasElement {
   c.width = Math.max(1, Math.round(w));
   c.height = Math.max(1, Math.round(h));
   return c;
-}
-
-export function ctx2d(c: HTMLCanvasElement) {
-  return c.getContext("2d", { willReadFrequently: false })!;
 }

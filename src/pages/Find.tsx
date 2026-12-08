@@ -1,26 +1,15 @@
 import { useEffect, useState } from "react";
-import { Box, Button, Card, Flex, Grid, Heading, Text } from "@radix-ui/themes";
+import { Box, Button, Card, Container, Flex, Grid, Heading, Section, Text } from "@radix-ui/themes";
 import { Gift } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
 import FindForm from "../components/FindForm.tsx";
-import { ChartRow, ROWS } from "../components/Charts.tsx";
-import { Thing } from "../components/Shelf.tsx";
-import { art } from "../catalogue.ts";
+import { ChartRow } from "../components/Charts.tsx";
+import { Cover, ItemRow } from "../components/Shelf.tsx";
 import { resolveLink, searchEverywhere } from "../api.ts";
-import { onLink } from "../router.ts";
+import { AISLES } from "../catalogue.ts";
+import { onLink, useQuery } from "../router.ts";
 import { remember } from "../useItem.ts";
 import type { Aisle, GiftItem } from "../types.ts";
-
-function useQuery() {
-  const read = () => new URLSearchParams(location.search).get("q")?.trim() ?? "";
-  const [q, setQ] = useState(read);
-  useEffect(() => {
-    const on = () => setQ(read());
-    addEventListener("popstate", on);
-    return () => removeEventListener("popstate", on);
-  }, []);
-  return q;
-}
 
 export default function Find() {
   const q = useQuery();
@@ -31,11 +20,15 @@ export default function Find() {
   return (
     <>
       <TopBar />
-      <main className="home find">
-        <Box mb="6">
-          <FindForm initial={q} />
-        </Box>
-        {link ? <FromLink key={link} url={link} /> : q ? <Results key={q} q={q} /> : null}
+      <main>
+        <Section size="2">
+          <Container size="4" px="5">
+            <Box mb="7">
+              <FindForm initial={q} />
+            </Box>
+            {link ? <FromLink key={link} url={link} /> : q ? <Results key={q} q={q} /> : null}
+          </Container>
+        </Section>
       </main>
     </>
   );
@@ -66,13 +59,13 @@ function FromLink({ url }: { url: string }) {
         <Card size="4">
           <Grid columns={{ initial: "1", sm: "auto 1fr" }} gap="6" align="center">
             <Flex justify="center">
-              <Thing item={pick} size={240} lazy={false} />
+              <Cover item={pick} width="220px" />
             </Flex>
             <Box>
               <Text as="p" size="2" weight="bold" color="gray">
                 Is this it?
               </Text>
-              <Heading as="h1" size="8" weight="regular" mt="2">
+              <Heading as="h1" size="8" mt="2">
                 {pick.title}
               </Heading>
               <Text as="p" size="3" color="gray" mt="2">
@@ -88,24 +81,12 @@ function FromLink({ url }: { url: string }) {
         </Card>
       </Box>
       {items.length > 1 && (
-        <div className="chart-row find__others">
-          <h2 className="chart-row__label">Not it?</h2>
-          <ol className="chart-row__track">
-            {items.map((it, i) =>
-              i === sel ? null : (
-                <li key={it.id}>
-                  <button className={`chart-card chart-card--${it.aisle}`} onClick={() => setSel(i)}>
-                    <span className="chart-card__cover">
-                      <img src={art(it, 400)} alt="" loading="lazy" />
-                    </span>
-                    <span className="chart-card__title">{it.title}</span>
-                    {it.creator && <span className="chart-card__by">{it.creator}</span>}
-                  </button>
-                </li>
-              ),
-            )}
-          </ol>
-        </div>
+        <Box mt="8">
+          <Heading as="h2" size="3" color="gray" mb="3">
+            Not it?
+          </Heading>
+          <ItemRow items={items.filter((_, i) => i !== sel)} onPick={(it) => setSel(items.findIndex((x) => x.id === it.id))} />
+        </Box>
       )}
     </>
   );
@@ -123,13 +104,13 @@ function Results({ q }: { q: string }) {
   const none = found && Object.values(found).every((l) => !l.length);
   return (
     <section aria-labelledby="results-title">
-      <Heading as="h1" id="results-title" size="8" weight="regular" mb="5">
+      <Heading as="h1" id="results-title" size="8" mb="6">
         Results for “{q}”
       </Heading>
       {none ? (
         <Note>Nothing found. Try another title, or paste a link.</Note>
       ) : (
-        ROWS.map((r) => <ChartRow key={r.aisle} aisle={r.aisle} name={r.name} items={found?.[r.aisle]} ranked={false} />)
+        AISLES.map((a) => <ChartRow key={a.id} name={a.name} items={found?.[a.id]} ranked={false} />)
       )}
     </section>
   );

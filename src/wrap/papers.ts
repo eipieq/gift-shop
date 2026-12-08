@@ -82,6 +82,17 @@ function scatter(w: number, h: number, cw: number, ch: number, r: Rand, jitter =
   return out;
 }
 
+function weave(ctx: CanvasRenderingContext2D, w: number, h: number, stroke: string, lineWidth: number, step: number) {
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  for (let d = -h; d < w; d += step) {
+    ctx.moveTo(d, 0);
+    ctx.lineTo(d + h, h);
+  }
+  ctx.stroke();
+}
+
 function gingham(color: string, paper = "#fbf8f2") {
   return (ctx: CanvasRenderingContext2D, w: number, h: number, u: number, r: Rand) => {
     base(ctx, w, h, paper);
@@ -89,15 +100,7 @@ function gingham(color: string, paper = "#fbf8f2") {
     ctx.fillStyle = color;
     for (let x = -band / 2; x < w; x += period) ctx.fillRect(x, 0, band, h);
     for (let y = -band / 2; y < h; y += period) ctx.fillRect(0, y, w, band);
-    // printed weave: fine diagonal lines
-    ctx.strokeStyle = "rgba(255,255,255,0.10)";
-    ctx.lineWidth = 0.7 * u;
-    ctx.beginPath();
-    for (let d = -h; d < w; d += 2.6 * u) {
-      ctx.moveTo(d, 0);
-      ctx.lineTo(d + h, h);
-    }
-    ctx.stroke();
+    weave(ctx, w, h, "rgba(255,255,255,0.10)", 0.7 * u, 2.6 * u);
     grain(ctx, w, h, u, r, 0.035);
   };
 }
@@ -271,14 +274,7 @@ export const PAPERS: PaperDef[] = [
         }
       }
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = "rgba(0,0,0,0.14)";
-      ctx.lineWidth = 0.8 * u;
-      ctx.beginPath();
-      for (let d = -h; d < w; d += 2.2 * u) {
-        ctx.moveTo(d, 0);
-        ctx.lineTo(d + h, h);
-      }
-      ctx.stroke();
+      weave(ctx, w, h, "rgba(0,0,0,0.14)", 0.8 * u, 2.2 * u);
       grain(ctx, w, h, u, r, 0.04);
     },
   },

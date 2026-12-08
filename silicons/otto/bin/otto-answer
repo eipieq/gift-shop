@@ -1,0 +1,7 @@
+#!/bin/sh
+# Answers one shopper for si:otto with the Claude API: the conversation as JSON on stdin, his answer as JSON on stdout.
+# Like si:zap's bin/zap-answer, this keeps Otto answering while Omni's model catalog is down.
+if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -f "$HOME/.silicon/anthropic.key" ]; then
+  ANTHROPIC_API_KEY=$(cat "$HOME/.silicon/anthropic.key"); export ANTHROPIC_API_KEY
+fi
+exec /usr/bin/python3 "$(dirname "$0")/otto-answer.py" "$@"

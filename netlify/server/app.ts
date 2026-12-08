@@ -4,6 +4,7 @@ import catalogue from "../../src/data/catalogue.json" with { type: "json" };
 import { PAPERS } from "../../src/wrap/papers.ts";
 import { RIBBONS } from "../../src/wrap/ribbons.ts";
 import { STICKERS } from "../../src/wrap/stickers.ts";
+import { askClerk, canAskClaude, type ClerkTurn } from "./clerk.ts";
 
 export type Aisle = "books" | "music" | "films";
 
@@ -19,10 +20,11 @@ export type GiftItem = {
   art: string; // cover url with {n} for the size
   aspect: number;
   link?: string;
+  source?: string; // the site it was linked from, when it isn't in Apple's catalogue (MUBI, Letterboxd, ...)
   note?: string; // our shelf-talker, for things from our shelves
 };
-export type Sticker = { id: string; x: number; y: number; r: number };
-export type GiftDesign = { paper: string; ribbon: string; tie: "cross" | "band" | "none"; stickers: Sticker[]; seed: number };
+type Sticker = { id: string; x: number; y: number; r: number };
+type GiftDesign = { paper: string; ribbon: string; tie: "cross" | "band" | "none"; stickers: Sticker[]; seed: number };
 export type Gift = {
   id: string;
   item: GiftItem;
@@ -91,23 +93,36 @@ async function aspectOf(art: string, fallback: number) {
   });
 }
 
-async function toItem(r: any, aisle: Aisle): Promise<GiftItem | null> {
-  const appleId = String(aisle === "music" ? r.collectionId : r.trackId);
-  const title = (aisle === "music" ? r.collectionName : r.trackName) ?? "";
-  if (!appleId || !title || JUNK.test(title)) return null;
-  const art = artTemplate(r.artworkUrl100 ?? r.artworkUrl60);
+async function makeItem(
+  aisle: Aisle,
+  raw: { appleId?: string; title?: string; creator?: string; releaseDate?: string; genre?: string; artUrl?: string; link?: string },
+): Promise<GiftItem | null> {
+  const title = tidyTitle(raw.title ?? "");
+  if (!raw.appleId || !title || JUNK.test(title)) return null;
+  const art = artTemplate(raw.artUrl);
   return {
-    id: `x-${aisle[0]}-${appleId}`,
+    id: `x-${aisle[0]}-${raw.appleId}`,
     aisle,
-    title: tidyTitle(title),
-    creator: r.artistName ?? "",
-    year: Number(String(r.releaseDate ?? "").slice(0, 4)) || undefined,
-    genre: r.primaryGenreName ?? r.genres?.find((g: string) => g !== "Books"),
+    title,
+    creator: raw.creator === "Unknown" ? "" : (raw.creator ?? ""),
+    year: Number(String(raw.releaseDate ?? "").slice(0, 4)) || undefined,
+    genre: raw.genre,
     art,
     aspect: aisle === "music" ? 1 : await aspectOf(art, aisle === "films" ? 0.667 : 0.66),
-    link: cleanLink(r.collectionViewUrl ?? r.trackViewUrl),
+    link: cleanLink(raw.link),
   };
 }
+
+const toItem = (r: any, aisle: Aisle) =>
+  makeItem(aisle, {
+    appleId: String((aisle === "music" ? r.collectionId : r.trackId) ?? ""),
+    title: aisle === "music" ? r.collectionName : r.trackName,
+    creator: r.artistName,
+    releaseDate: r.releaseDate,
+    genre: r.primaryGenreName ?? r.genres?.find((g: string) => g !== "Books"),
+    artUrl: r.artworkUrl100 ?? r.artworkUrl60,
+    link: r.collectionViewUrl ?? r.trackViewUrl,
+  });
 
 // Closest titles first: exact, then starts the same, then contains; a creator named in the query helps.
 const norm = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\b(the|a|an)\b/g, " ").replace(/\s+/g, " ").trim();
@@ -156,6 +171,12 @@ async function search(aisle: Aisle, q: string): Promise<GiftItem[]> {
 
 async function lookupItem(id: string): Promise<GiftItem | null> {
   if (ITEMS[id]) return ITEMS[id];
+  if (/^l-[bmf]-[a-f0-9]{16}$/.test(id)) {
+    const found = await linked().get(id);
+    if (!found) return null;
+    const { artFrom: _, ...item } = found;
+    return item;
+  }
   const m = id.match(/^x-([bmf])-(\d{4,15})$/);
   if (!m) return null;
   const aisle = ({ b: "books", m: "music", f: "films" } as const)[m[1] as "b" | "m" | "f"];
@@ -213,6 +234,15 @@ function slugTitle(u: URL) {
   return decodeURIComponent(slug).replace(/^\d+[-.]/, "").replace(/[-_.+]+/g, " ").trim();
 }
 
+// An ISBN-10 or ISBN-13 as ISBN-13, or null for anything else (an Amazon ASIN like B00B7NPRY8).
+function isbn13(code: string): string | null {
+  if (/^97[89]\d{10}$/.test(code)) return code;
+  if (!/^\d{9}[\dX]$/i.test(code)) return null;
+  const body = `978${code.slice(0, 9)}`;
+  const sum = [...body].reduce((s, d, i) => s + Number(d) * (i % 2 ? 3 : 1), 0);
+  return body + ((10 - (sum % 10)) % 10);
+}
+
 async function fetchPage(url: URL, hops = 1): Promise<string> {
   const res = await fetch(url, {
     redirect: "manual",
@@ -229,17 +259,94 @@ async function fetchPage(url: URL, hops = 1): Promise<string> {
   return (await res.text()).slice(0, 600_000);
 }
 
-async function titleFrom(url: URL, site: (typeof SITES)[number]): Promise<string> {
+type PageInfo = { title: string; creator?: string; year?: number; art?: string };
+
+// What a page says about itself: schema.org data (Letterboxd, Goodreads, Bandcamp ...),
+// MUBI's own film data, then Open Graph tags.
+function readInfo(html: string): Omit<PageInfo, "title"> & { title?: string } {
+  const meta = (k: string) =>
+    html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']+)`, "i"))?.[1] ??
+    html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${k}["']`, "i"))?.[1];
+  const nameOf = (v: any): string | undefined => (Array.isArray(v) ? v.map(nameOf).filter(Boolean).join(", ") || undefined : typeof v === "string" ? v : v?.name);
+  const urlOf = (v: any): string | undefined => (Array.isArray(v) ? urlOf(v[0]) : typeof v === "string" ? v : v?.url);
+  const yearOf = (v: unknown) => Number(String(v ?? "").match(/\b(1[89]|20)\d\d\b/)?.[0]) || undefined;
+
+  const out: ReturnType<typeof readInfo> = {};
+  // schema.org
+  for (const block of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const data = JSON.parse(block[1].replace(/\/\*[\s\S]*?\*\//g, ""));
+      const nodes = [data, ...(data["@graph"] ?? [])].flat();
+      const n = nodes.find((x: any) => /Movie|Book|MusicAlbum|MusicRecording|CreativeWork/i.test(String(x?.["@type"]))) ?? nodes.find((x: any) => x?.name && x?.image);
+      if (!n) continue;
+      out.title ??= nameOf(n.name);
+      out.creator ??= nameOf(n.director ?? n.author ?? n.byArtist ?? n.creator);
+      out.year ??= yearOf(n.dateCreated ?? n.datePublished ?? n.releaseDate ?? n.copyrightYear);
+      out.art ??= urlOf(n.image);
+    } catch {
+      /* not JSON after all */
+    }
+  }
+  // MUBI
+  const next = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  if (next) {
+    try {
+      const f = JSON.parse(next)?.props?.pageProps?.initFilm;
+      if (f?.title) {
+        out.title ??= f.title;
+        out.creator ??= nameOf(f.directors);
+        out.year ??= yearOf(f.year);
+        // MUBI's poster beats the landscape still its schema.org data gives
+        out.art = f.artworks?.find((a: any) => a.format === "cover_artwork_vertical")?.image_url ?? f.portrait_image ?? out.art;
+      }
+    } catch {
+      /* the page changed shape */
+    }
+  }
+  // Open Graph
+  const ogTitle = meta("og:title") ?? meta("twitter:title");
+  if (ogTitle) out.year ??= yearOf(ogTitle.match(/\((\d{4})\)/)?.[1]);
+  if (meta("twitter:label1") === "Directed by") out.creator ??= meta("twitter:data1");
+  out.art ??= meta("og:image") ?? meta("twitter:image");
+  if (!out.title && ogTitle) out.title = ogTitle;
+  for (const k of ["title", "creator", "art"] as const) if (out[k]) out[k] = decode(out[k]!).trim();
+  return out;
+}
+
+async function readPage(url: URL, site: (typeof SITES)[number]): Promise<PageInfo> {
   if (site.name === "Spotify") {
     const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url.toString())}`, { signal: AbortSignal.timeout(6000) }).catch(() => null);
-    const t = r?.ok ? (await r.json()).title : "";
-    if (t) return cleanTitle(t);
+    const o = r?.ok ? await r.json() : null;
+    if (o?.title) return { title: cleanTitle(o.title), art: o.thumbnail_url };
   } else if (site.name !== "Amazon") {
     const html = await fetchPage(url).catch(() => "");
-    const og = html.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1] ?? html.match(/<title[^>]*>([^<]+)/i)?.[1];
-    if (og && !/^(amazon|just a moment|access denied|loading)/i.test(og.trim())) return cleanTitle(og);
+    const info = readInfo(html);
+    if (info.title && !/^(amazon|just a moment|access denied|loading)/i.test(info.title)) return { ...info, title: cleanTitle(info.title) };
   }
-  return slugTitle(url);
+  return { title: slugTitle(url) };
+}
+
+// A film, book or record known only from the page it was linked from (MUBI has
+// plenty Apple doesn't sell). Kept so it can be looked up and wrapped later.
+async function linkItem(url: URL, site: (typeof SITES)[number], page: PageInfo): Promise<GiftItem | null> {
+  if (!site.aisle || !page.art || !/^https:\/\//.test(page.art)) return null;
+  const key = `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}`;
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+  const id = `l-${site.aisle[0]}-${hash}`;
+  const item: GiftItem = {
+    id,
+    aisle: site.aisle,
+    title: page.title.slice(0, 200),
+    creator: (page.creator ?? "").slice(0, 200),
+    year: page.year,
+    // served from here: not every site lets a canvas use its pictures, and covers shouldn't break if a site moves them
+    art: `/api/art/${id}`,
+    aspect: site.aisle === "music" ? 1 : 0.667,
+    link: `${url.origin}${url.pathname}`,
+    source: site.name,
+  };
+  await linked().set(item.id, { ...item, artFrom: page.art });
+  return item;
 }
 
 async function resolveLink(raw: string): Promise<{ site: string; query: string; items: GiftItem[] } | string> {
@@ -262,13 +369,30 @@ async function resolveLink(raw: string): Promise<{ site: string; query: string; 
   }
   const site = SITES.find((x) => x.host.test(host));
   if (!site || url.protocol !== "https:") return "We can't read links from that site yet. Try searching by name.";
-  const query = await cached(`title:${url.origin}${url.pathname}`, () => titleFrom(url, site));
+  // A bare Amazon link (/dp/0441172717) has no title in it, and Amazon won't show us the page.
+  // A book's code is its ISBN, which Apple can look up; anything else needs the full link.
+  if (site.name === "Amazon" && slugTitle(url).match(/^[0-9a-z]{10,13}$/i)) {
+    const isbn = isbn13(slugTitle(url));
+    const [r] = isbn ? await itunes(`lookup?country=us&isbn=${isbn}`).catch(() => []) : [];
+    const item = r ? await toItem(r, "books") : null;
+    if (item) return { site: site.name, query: item.title, items: [item] };
+    return "That Amazon link doesn't say what it is. Copy the full link from the page, or search by name.";
+  }
+  const page = await cached(`page:${url.origin}${url.pathname}`, () => readPage(url, site));
+  const query = page.title;
   if (query.length < 2) return "We couldn't tell what that link is. Try searching by name.";
   const aisles = site.aisle ? [site.aisle] : (["books", "films", "music"] as Aisle[]);
-  const found = await Promise.all(aisles.map(async (a) => rank(await search(a, query).catch(() => []), query)));
+  const [found, own] = await Promise.all([
+    Promise.all(aisles.map(async (a) => rank(await search(a, query).catch(() => []), query))),
+    linkItem(url, site, page).catch((err) => (console.error("[link item]", err), null)),
+  ]);
   // best match from each aisle first, then the rest
-  const items = [...found.map((f) => f[0]), ...found.flatMap((f) => f.slice(1))].filter(Boolean).slice(0, 6);
-  return { site: site.name, query, items };
+  let items = [...found.map((f) => f[0]), ...found.flatMap((f) => f.slice(1))].filter(Boolean);
+  // Apple's version if it's the same thing (same title, same year, same maker), otherwise what the page says
+  const same = (a: GiftItem) =>
+    norm(a.title) === norm(query) && (!page.year || !a.year || Math.abs(a.year - page.year) <= 1) && (!page.creator || !a.creator || norm(a.creator) === norm(page.creator));
+  if (own && !(items[0] && same(items[0]))) items = [own, ...items];
+  return { site: site.name, query, items: items.slice(0, 6) };
 }
 
 // ---------------------------------------------------------------------------
@@ -299,25 +423,16 @@ const tidyTitle = (t: string) =>
     .trim();
 const isChristmas = (e: any) => XMAS.test(e["im:name"]?.label ?? "") || /holiday|christmas/i.test(e.category?.attributes?.label ?? "");
 
-async function chartItem(e: any, aisle: Aisle): Promise<GiftItem | null> {
-  const appleId = e.id?.attributes?.["im:id"];
-  const title = tidyTitle(e["im:name"]?.label ?? "");
-  if (!appleId || !title || JUNK.test(title)) return null;
-  const art = artTemplate(e["im:image"]?.at(-1)?.label);
-  const link = (Array.isArray(e.link) ? e.link[0] : e.link)?.attributes?.href;
-  const creator = e["im:artist"]?.label ?? "";
-  return {
-    id: `x-${aisle[0]}-${appleId}`,
-    aisle,
-    title,
-    creator: creator === "Unknown" ? "" : creator,
-    year: Number(String(e["im:releaseDate"]?.label ?? "").slice(0, 4)) || undefined,
+const chartItem = (e: any, aisle: Aisle) =>
+  makeItem(aisle, {
+    appleId: e.id?.attributes?.["im:id"],
+    title: e["im:name"]?.label,
+    creator: e["im:artist"]?.label,
+    releaseDate: e["im:releaseDate"]?.label,
     genre: e.category?.attributes?.label,
-    art,
-    aspect: aisle === "music" ? 1 : await aspectOf(art, aisle === "films" ? 0.667 : 0.66),
-    link: cleanLink(link),
-  };
-}
+    artUrl: e["im:image"]?.at(-1)?.label,
+    link: (Array.isArray(e.link) ? e.link[0] : e.link)?.attributes?.href,
+  });
 
 // The first `n` entries across several charts, taken in turn from each so no one chart crowds the rest.
 function interleave(lists: any[][], keep: (e: any) => boolean, n: number) {
@@ -356,32 +471,38 @@ async function charts() {
 }
 
 // ---------------------------------------------------------------------------
-// Gift storage: Netlify Blobs in production, in memory for plain local dev.
+// Storage: Netlify Blobs in production, in memory for plain local dev.
 // ---------------------------------------------------------------------------
-type GiftStore = { get(id: string): Promise<Gift | null>; set(id: string, gift: Gift): Promise<void> };
-const memory = new Map<string, Gift>();
-let store: GiftStore | null = null;
-function gifts(): GiftStore {
-  if (store) return store;
-  try {
-    const blobs = getStore({ name: "gifts", consistency: "strong" });
-    store = {
-      get: async (id) => (await blobs.get(id, { type: "json" })) as Gift | null,
-      set: async (id, gift) => {
-        await blobs.setJSON(id, gift);
-      },
-    };
-  } catch {
-    console.warn("[gifts] Netlify Blobs not configured, using in-memory store");
-    store = {
-      get: async (id) => memory.get(id) ?? null,
-      set: async (id, gift) => {
-        memory.set(id, gift);
-      },
-    };
-  }
-  return store;
+type Store<T> = { get(id: string): Promise<T | null>; set(id: string, value: T): Promise<void> };
+function makeStore<T>(name: string, warn = false): () => Store<T> {
+  const memory = new Map<string, T>();
+  let store: Store<T> | null = null;
+  return () => {
+    if (store) return store;
+    try {
+      const blobs = getStore({ name, consistency: "strong" });
+      store = {
+        get: async (id) => (await blobs.get(id, { type: "json" })) as T | null,
+        set: async (id, value) => {
+          await blobs.setJSON(id, value);
+        },
+      };
+    } catch {
+      if (warn) console.warn(`[${name}] Netlify Blobs not configured, using in-memory store`);
+      store = {
+        get: async (id) => memory.get(id) ?? null,
+        set: async (id, value) => {
+          memory.set(id, value);
+        },
+      };
+    }
+    return store;
+  };
 }
+
+const gifts = makeStore<Gift>("gifts", true);
+// Things wrapped from a link to a page, not Apple's catalogue (see linkItem).
+const linked = makeStore<GiftItem & { artFrom: string }>("linked-items");
 
 const ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function newId(len = 8) {
@@ -437,6 +558,63 @@ app.get("/api/link", async (c) => {
   } catch (err) {
     console.error("[link]", err);
     return c.json({ error: "We couldn't read that link. Try searching by name." }, 502);
+  }
+});
+
+// The cover of a linked item, fetched from where the page had it. Only for items we've stored, so it's no open proxy.
+app.get("/api/art/:id", async (c) => {
+  const id = c.req.param("id");
+  const found = /^l-[bmf]-[a-f0-9]{16}$/.test(id) ? await linked().get(id) : null;
+  if (!found) return c.json({ error: "Not found" }, 404);
+  try {
+    const res = await fetch(found.artFrom, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (compatible; apollo-gift-shop/1.0)" } });
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !type.startsWith("image/")) return c.json({ error: "No cover" }, 502);
+    return new Response(res.body, { headers: { "content-type": type, "cache-control": "public, max-age=604800, immutable", "access-control-allow-origin": "*" } });
+  } catch (err) {
+    console.error("[art]", err);
+    return c.json({ error: "No cover" }, 502);
+  }
+});
+
+// Each answer from Otto is a paid Claude call, so he answers a shopper at most 30 times in 10 minutes and the shop
+// at most OTTO_DAILY_LIMIT times a day (default 800). Past either, the shelves answer instead: same reply, no cost.
+const OTTO_PER_VISITOR = 30;
+const OTTO_WINDOW_MS = 10 * 60_000;
+const OTTO_DAILY = Number(process.env.OTTO_DAILY_LIMIT) || 800;
+const ottoVisitors = new Map<string, number[]>();
+const ottoDays = makeStore<{ count: number }>("otto-days");
+async function ottoMayAnswer(ip: string): Promise<boolean> {
+  const now = Date.now();
+  const recent = (ottoVisitors.get(ip) ?? []).filter((t) => now - t < OTTO_WINDOW_MS);
+  if (recent.length >= OTTO_PER_VISITOR) return false;
+  recent.push(now);
+  ottoVisitors.set(ip, recent);
+  if (ottoVisitors.size > 5000) ottoVisitors.clear();
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const used = (await ottoDays().get(day))?.count ?? 0;
+    if (used >= OTTO_DAILY) return false;
+    await ottoDays().set(day, { count: used + 1 });
+  } catch (err) {
+    console.error("[otto-days]", err);
+  }
+  return true;
+}
+
+// The clerk: a short chat about who it's for, answered with picks from our shelves.
+app.post("/api/clerk", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const turns: ClerkTurn[] = (Array.isArray(body?.turns) ? body.turns : [])
+    .slice(-12)
+    .map((t: any) => ({ role: t?.role === "clerk" ? "clerk" : "user", text: clip(t?.text, 600) }))
+    .filter((t: ClerkTurn) => t.text);
+  if (!turns.length || turns[0].role !== "user" || turns.at(-1)!.role !== "user") return c.json({ error: "Tell the clerk about them first." }, 400);
+  try {
+    return c.json(await askClerk(turns, { claude: canAskClaude() && (await ottoMayAnswer(c.req.header("x-nf-client-connection-ip") || "local")) }));
+  } catch (err) {
+    console.error("[clerk route]", err);
+    return c.json({ error: "The clerk's busy. Try again in a minute." }, 502);
   }
 });
 
@@ -521,7 +699,7 @@ app.post("/api/gifts/:id/verdict", async (c) => {
 // Page routes are rewritten to index.html before they reach the server, but if
 // one ever does get here (`netlify serve` sends it everything), send the
 // browser to the front door with the page to open, so a gift link never dead-ends.
-export const PAGE_ROUTE = /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films|find|trending)\/?$/;
+const PAGE_ROUTE = /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films|find|trending)\/?$/;
 app.get("*", (c) => {
   const url = new URL(c.req.url);
   if (!PAGE_ROUTE.test(url.pathname)) return c.json({ error: "Not found" }, 404);

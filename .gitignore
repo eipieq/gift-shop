@@ -4,3 +4,4 @@ node_modules/
 .DS_Store
 dist/
 scripts/.search-cache.json
+netlify/server/otto.gen.ts

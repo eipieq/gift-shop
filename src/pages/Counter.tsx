@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { Badge, Box, Button, Callout, Flex, Grid, Heading, IconButton, Link, RadioCards, Separator, Text, TextArea, TextField, Tooltip } from "@radix-ui/themes";
 import TopBar from "../components/TopBar.tsx";
+import SoundToggle, { useMuted } from "../components/SoundToggle.tsx";
+import { Notice } from "./Shop.tsx";
 import ParcelView from "../components/ParcelView.tsx";
 import { PaperSwatch, StickerSwatch } from "../components/Swatches.tsx";
 import { PAPERS, paperById } from "../wrap/papers.ts";
 import { STICKERS } from "../wrap/stickers.ts";
 import { DEFAULT_DESIGN, type Design, type Parcel, type Phase } from "../wrap/parcel.ts";
-import { aisleName, AISLES } from "../catalogue.ts";
+import { aisleOf } from "../catalogue.ts";
 import { createGift } from "../api.ts";
-import { onLink } from "../router.ts";
+import { onLink, onCrumb } from "../router.ts";
+import { Breadcrumb } from "@teamofsilicons/silicon-ui/breadcrumb";
 import { useItem } from "../useItem.ts";
-import { isMuted, setMuted } from "../wrap/sound.ts";
 
 // A starting wrap that suits what's inside.
 function firstDesign(aisle: string): Design {
-  const seed = 1 + Math.floor(Math.random() * 1e6);
-  if (aisle === "music") return { ...DEFAULT_DESIGN, paper: "red-gingham", seed };
-  if (aisle === "films") return { ...DEFAULT_DESIGN, paper: "kraft-snow", seed };
-  return { ...DEFAULT_DESIGN, seed };
+  const paper = aisle === "music" ? "red-gingham" : aisle === "films" ? "kraft-snow" : DEFAULT_DESIGN.paper;
+  return { ...DEFAULT_DESIGN, paper, seed: 1 + Math.floor(Math.random() * 1e6) };
 }
 
 export default function Counter({ itemId }: { itemId: string }) {
@@ -31,7 +32,7 @@ export default function Counter({ itemId }: { itemId: string }) {
   const [problem, setProblem] = useState("");
   const [sent, setSent] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [muted, setMute] = useState(isMuted);
+  const [muted, setMute] = useMuted();
   const parcel = useRef<Parcel | null>(null);
 
   useEffect(() => {
@@ -39,21 +40,21 @@ export default function Counter({ itemId }: { itemId: string }) {
   }, [item]);
 
   const set = (patch: Partial<Design>) => setDesign((d) => ({ ...d, ...patch }));
-  const one = item ? AISLES.find((a) => a.id === item.aisle)!.one : "gift";
+  const one = item ? aisleOf(item.aisle).one : "gift";
 
   const caption = useMemo(() => {
-    if (mode === "edit") return design.stickers.length ? "drag a sticker to move it, tap to turn it, drag it off to peel it" : "this is how it'll arrive";
+    if (mode === "edit") return design.stickers.length ? "Drag a sticker to move it, tap to turn it, drag it off to peel it." : "This is how it'll arrive.";
     if (hint) return hint;
-    if (phase === "open") return `and there's the ${one}`;
-    return "tear the paper off";
+    if (phase === "open") return `And there's the ${one}.`;
+    return "Tear the paper off.";
   }, [mode, hint, phase, design.stickers.length, one]);
 
   if (error || !item)
     return (
       <>
         <TopBar />
-        <main className="counter">
-          <p className="notice">{error || "Fetching it from the stockroom…"}</p>
+        <main>
+          <Notice>{error || "Fetching it from the stockroom…"}</Notice>
         </main>
       </>
     );
@@ -100,176 +101,205 @@ export default function Counter({ itemId }: { itemId: string }) {
   return (
     <>
       <TopBar current={item.aisle} />
-      <main className="counter">
-        <div className="counter__layout">
-          <section className="counter__stage" aria-label="Your gift">
-            <div className="counter__stagebar">
-              <a className="back" href={`/item/${item.id}`} onClick={onLink}>
-                <ArrowLeft className="icon" aria-hidden="true" /> {item.title}
-              </a>
-              <button
-                className="sound-toggle"
-                aria-pressed={!muted}
-                onClick={() => {
-                  setMuted(!muted);
-                  setMute(!muted);
-                }}
-              >
-                {muted ? "Sound off" : "Sound on"}
-              </button>
-            </div>
-            <ParcelView
-              item={item}
-              design={design}
-              mode={mode}
-              label={`A ${one} wrapped in ${paperById(design.paper).name.toLowerCase()}.`}
-              onDesign={(d) => setDesign((cur) => ({ ...cur, stickers: d.stickers }))}
-              onPhase={(p) => {
-                setPhase(p);
-                setHint("");
-              }}
-              onHint={setHint}
-              onReady={(p) => (parcel.current = p)}
-              sound={!muted}
-              className="counter__parcel"
-            />
-            <div className="stage-foot">
-              <p className="hand stage-foot__caption" aria-live="polite">
-                {caption}
-              </p>
-              <div className="stage-foot__actions">
-                {mode === "edit" ? (
-                  <button className="link-button" onClick={tryIt}>
-                    try opening it
-                  </button>
-                ) : (
-                  <>
-                    {phase === "tearing" && (
-                      <button className="link-button" onClick={() => parcel.current?.autoTear()}>
-                        tear it for me
-                      </button>
-                    )}
-                    <button className="link-button" onClick={() => setMode("edit")}>
-                      wrap it back up
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <aside className="counter__tools">
-            {sent ? (
-              <div className="sent">
-                <p className="eyebrow">Wrapped and ready</p>
-                <h1>Send it to {design.to || "them"}</h1>
-                <p>They'll tear the paper off and find {item.title}, with your note and where to get it.</p>
-                <div className="sent__link">
-                  <input readOnly value={sent} onFocus={(e) => e.target.select()} aria-label="Gift link" />
-                  <button onClick={copy}>{copied ? "Copied" : "Copy"}</button>
-                </div>
-                <div className="sent__more">
-                  {"share" in navigator && (
-                    <button className="primary" onClick={share}>
-                      Send it
-                    </button>
+      <main>
+        <Grid columns={{ initial: "1", md: "minmax(0, 1fr) 420px" }}>
+          <Flex asChild direction="column" p={{ initial: "3", md: "5" }} gap="3" position={{ initial: "relative", md: "sticky" }} top={{ initial: "0", md: "57px" }} height={{ initial: "70vh", md: "calc(100vh - 57px)" }} minWidth="0">
+            <section aria-label="Your gift">
+              <Flex justify="between" align="center" gap="3">
+                <Breadcrumb includesCurrent={false} items={[{ label: item.title, href: `/item/${item.id}`, onClick: onCrumb }]} />
+                <SoundToggle muted={muted} onChange={setMute} />
+              </Flex>
+              <Box flexGrow="1" minHeight="0">
+                <ParcelView
+                  item={item}
+                  design={design}
+                  mode={mode}
+                  label={`A ${one} wrapped in ${paperById(design.paper).name.toLowerCase()}.`}
+                  onDesign={(d) => setDesign((cur) => ({ ...cur, stickers: d.stickers }))}
+                  onPhase={(p) => {
+                    setPhase(p);
+                    setHint("");
+                  }}
+                  onHint={setHint}
+                  onReady={(p) => (parcel.current = p)}
+                  sound={!muted}
+                />
+              </Box>
+              <Flex direction="column" align="center" gap="3">
+                <Text as="p" size="3" color="gray" align="center" aria-live="polite">
+                  {caption}
+                </Text>
+                <Flex justify="center" gap="3" wrap="wrap">
+                  {mode === "edit" ? (
+                    <Button variant="soft" onClick={tryIt}>
+                      Try opening it
+                    </Button>
+                  ) : (
+                    <>
+                      {phase === "tearing" && (
+                        <Button variant="soft" onClick={() => parcel.current?.autoTear()}>
+                          Tear it for me
+                        </Button>
+                      )}
+                      <Button variant="soft" color="gray" onClick={() => setMode("edit")}>
+                        Wrap it back up
+                      </Button>
+                    </>
                   )}
-                  <a className="ghost" href={sent} target="_blank" rel="noreferrer">
-                    Open it yourself <ArrowUpRight className="icon" aria-hidden="true" />
-                  </a>
-                  <a className="ghost" href={sent.replace("/g/", "/sent/")} onClick={onLink}>
-                    See their answer
-                  </a>
-                </div>
-                <p className="sent__again">
-                  <button className="link-button" onClick={() => setSent(null)}>
-                    Change the wrapping
-                  </button>{" "}
-                  ·{" "}
-                  <a href="/" onClick={onLink}>
-                    Wrap something else
-                  </a>
-                </p>
-              </div>
-            ) : (
-              <>
-                <header className="counter__head">
-                  <h1>The wrapping counter</h1>
-                  <p>
-                    Inside: <b>{item.title}</b>, {item.creator}. {aisleName(item.aisle) === "Records" ? "A record" : `A ${one}`}, wrapped your way.
-                  </p>
-                </header>
+                </Flex>
+              </Flex>
+            </section>
+          </Flex>
 
-                <Step n={1} title="The paper" value={paperById(design.paper).name}>
-                  <div className="papers" role="radiogroup" aria-label="The paper">
-                    {PAPERS.map((p) => (
-                      <button
-                        key={p.id}
-                        role="radio"
-                        aria-checked={design.paper === p.id}
-                        aria-label={p.name}
-                        title={p.name}
-                        className="pick pick--paper"
-                        onClick={() => set({ paper: p.id })}
-                      >
-                        <PaperSwatch id={p.id} />
-                      </button>
-                    ))}
-                  </div>
-                </Step>
+          <Box asChild>
+            <aside>
+              {sent ? (
+                <Box p="5">
+                  <Badge color="green" size="2">
+                    Wrapped and ready
+                  </Badge>
+                  <Heading as="h1" size="7" mt="3">
+                    Send it to {design.to || "them"}
+                  </Heading>
+                  <Text as="p" size="3" color="gray" mt="2">
+                    They'll tear the paper off and find {item.title}, with your note and where to get it.
+                  </Text>
+                  <Flex gap="2" mt="5">
+                    <Box flexGrow="1">
+                      <TextField.Root size="3" readOnly value={sent} onFocus={(e) => e.target.select()} aria-label="Gift link" />
+                    </Box>
+                    <Button size="3" onClick={copy}>
+                      {copied ? "Copied" : "Copy"}
+                    </Button>
+                  </Flex>
+                  <Flex gap="2" wrap="wrap" mt="4">
+                    {"share" in navigator && (
+                      <Button size="3" onClick={share}>
+                        Send it
+                      </Button>
+                    )}
+                    <Button asChild size="3" variant="soft">
+                      <a href={sent} target="_blank" rel="noreferrer">
+                        Open it yourself <ArrowUpRight size={16} aria-hidden="true" />
+                      </a>
+                    </Button>
+                    <Button asChild size="3" variant="soft">
+                      <a href={sent.replace("/g/", "/sent/")} onClick={onLink}>
+                        See their answer
+                      </a>
+                    </Button>
+                  </Flex>
+                  <Flex gap="4" mt="6" align="center">
+                    <Button variant="ghost" color="gray" onClick={() => setSent(null)}>
+                      Change the wrapping
+                    </Button>
+                    <Link href="/" onClick={onLink} color="gray" size="2">
+                      Wrap something else
+                    </Link>
+                  </Flex>
+                </Box>
+              ) : (
+                <>
+                  <Box p="5">
+                    <Heading as="h1" size="6">
+                      The wrapping counter
+                    </Heading>
+                    <Text as="p" size="2" color="gray" mt="2">
+                      Inside:{" "}
+                      <Text weight="bold" highContrast>
+                        {item.title}
+                      </Text>
+                      , {item.creator}. A {one}, wrapped your way.
+                    </Text>
+                  </Box>
+                  <Separator size="4" />
 
-                <Step
-                  n={2}
-                  title="Stickers"
-                  value={design.stickers.length ? `${design.stickers.length} on` : ""}
-                  action={design.stickers.length ? { label: "Take them off", run: () => set({ stickers: [] }) } : undefined}
-                >
-                  <div className="stickers">
-                    {STICKERS.map((s) => (
-                      <button
-                        key={s.id}
-                        className="pick pick--sticker"
-                        aria-label={`Stick on: ${s.name}`}
-                        title={s.name}
-                        disabled={design.stickers.length >= 14 || mode !== "edit"}
-                        onClick={() => parcel.current?.addSticker(s.id)}
-                      >
-                        <StickerSwatch id={s.id} />
-                      </button>
-                    ))}
-                  </div>
-                  <p className="step__note">Tap one to stick it on. On the gift, drag it to move it, tap it to turn it, or drag it off to peel it away.</p>
-                </Step>
+                  <Step n={1} title="The paper" value={paperById(design.paper).name}>
+                    <RadioCards.Root size="1" columns={{ initial: "4", sm: "6" }} gap="2" value={design.paper} onValueChange={(v) => set({ paper: v as Design["paper"] })} aria-label="The paper">
+                      {PAPERS.map((p) => (
+                        <RadioCards.Item key={p.id} value={p.id} aria-label={p.name} title={p.name}>
+                          <PaperSwatch id={p.id} size={36} />
+                        </RadioCards.Item>
+                      ))}
+                    </RadioCards.Root>
+                  </Step>
 
-                <Step n={3} title="Who it's for, and a note">
-                  <div className="tag-fields">
-                    <label>
-                      To
-                      <input value={design.to} onChange={(e) => set({ to: e.target.value })} maxLength={24} placeholder="their name" />
-                    </label>
-                    <label>
-                      From
-                      <input value={design.from} onChange={(e) => set({ from: e.target.value })} maxLength={24} placeholder="your name" />
-                    </label>
-                  </div>
-                  <label className="note-field">
-                    <span>
-                      A note, found inside <span className="count">{note.length}/280</span>
-                    </span>
-                    <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={3} placeholder={`I saw this and thought of you.`} />
-                  </label>
-                </Step>
+                  <Step
+                    n={2}
+                    title="Stickers"
+                    value={design.stickers.length ? `${design.stickers.length} on` : ""}
+                    action={design.stickers.length ? { label: "Take them off", run: () => set({ stickers: [] }) } : undefined}
+                  >
+                    <Grid columns={{ initial: "4", sm: "6" }} gap="2">
+                      {STICKERS.map((s) => (
+                        <Tooltip key={s.id} content={s.name}>
+                          <IconButton
+                            size="4"
+                            variant="soft"
+                            color="gray"
+                            aria-label={`Stick on: ${s.name}`}
+                            disabled={design.stickers.length >= 14 || mode !== "edit"}
+                            onClick={() => parcel.current?.addSticker(s.id)}
+                          >
+                            <StickerSwatch id={s.id} size={34} />
+                          </IconButton>
+                        </Tooltip>
+                      ))}
+                    </Grid>
+                    <Text as="p" size="1" color="gray" mt="3">
+                      Tap one to stick it on. On the gift, drag it to move it, tap it to turn it, or drag it off to peel it away.
+                    </Text>
+                  </Step>
 
-                <div className="counter__send">
-                  {problem && <p className="error">{problem}</p>}
-                  <button className="primary" onClick={wrap} disabled={busy}>
-                    {busy ? "Wrapping…" : "Wrap it and get the link"}
-                  </button>
-                </div>
-              </>
-            )}
-          </aside>
-        </div>
+                  <Step n={3} title="Who it's for, and a note">
+                    <Grid columns="2" gap="3">
+                      <Flex asChild direction="column" gap="1">
+                        <label>
+                          <Text size="2" weight="bold">
+                            To
+                          </Text>
+                          <TextField.Root value={design.to} onChange={(e) => set({ to: e.target.value })} maxLength={24} placeholder="Their name" />
+                        </label>
+                      </Flex>
+                      <Flex asChild direction="column" gap="1">
+                        <label>
+                          <Text size="2" weight="bold">
+                            From
+                          </Text>
+                          <TextField.Root value={design.from} onChange={(e) => set({ from: e.target.value })} maxLength={24} placeholder="Your name" />
+                        </label>
+                      </Flex>
+                    </Grid>
+                    <Flex asChild direction="column" gap="1" mt="3">
+                      <label>
+                        <Flex justify="between">
+                          <Text size="2" weight="bold">
+                            A note, found inside
+                          </Text>
+                          <Text size="1" color="gray">
+                            {note.length}/280
+                          </Text>
+                        </Flex>
+                        <TextArea value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={3} resize="vertical" placeholder="I saw this and thought of you." />
+                      </label>
+                    </Flex>
+                  </Step>
+
+                  <Flex direction="column" gap="3" p="5">
+                    {problem && (
+                      <Callout.Root color="red">
+                        <Callout.Text>{problem}</Callout.Text>
+                      </Callout.Root>
+                    )}
+                    <Button size="4" onClick={wrap} loading={busy}>
+                      Wrap it and get the link
+                    </Button>
+                  </Flex>
+                </>
+              )}
+            </aside>
+          </Box>
+        </Grid>
       </main>
     </>
   );
@@ -289,18 +319,33 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <section className="step">
-      <h2 className="step__title">
-        <span className="step__n">{n}</span>
-        {title}
-        {value && <span className="step__value">{value}</span>}
-        {action && (
-          <button className="link-button step__action" onClick={action.run}>
-            {action.label}
-          </button>
-        )}
-      </h2>
-      {children}
-    </section>
+    <>
+      <Box asChild p="5">
+        <section>
+          <Flex align="center" gap="2" mb="4">
+            <Badge variant="solid" radius="full">
+              {n}
+            </Badge>
+            <Heading as="h2" size="3">
+              {title}
+            </Heading>
+            {value && (
+              <Text size="2" color="gray">
+                {value}
+              </Text>
+            )}
+            {action && (
+              <Box ml="auto">
+                <Button size="1" variant="ghost" color="gray" onClick={action.run}>
+                  {action.label}
+                </Button>
+              </Box>
+            )}
+          </Flex>
+          {children}
+        </section>
+      </Box>
+      <Separator size="4" />
+    </>
   );
 }

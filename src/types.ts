@@ -1,1 +1,1 @@
-export type { Aisle, Gift, GiftItem, GiftDesign, Verdict } from "../netlify/server/app.ts";
+export type { Aisle, Gift, GiftItem, Verdict } from "../netlify/server/app.ts";

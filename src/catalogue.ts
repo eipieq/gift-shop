@@ -25,27 +25,28 @@ export const AISLES: { id: Aisle; name: string; one: string; blurb: string }[] =
   { id: "music", name: "Records", one: "record", blurb: "Christmas records, this year's best and the classics." },
   { id: "films", name: "Films", one: "film", blurb: "Christmas films, family nights and new releases." },
 ];
-export const aisleName = (a: Aisle) => AISLES.find((x) => x.id === a)!.name;
+export const aisleOf = (a: Aisle) => AISLES.find((x) => x.id === a)!;
+export const aislePath = (a: Aisle) => `/${a === "music" ? "records" : a}`;
 
 export const shelvesFor = (aisle: Aisle) => SHELVES.filter((s) => s.aisle === aisle);
 export const itemsOn = (shelf: Shelf) => shelf.items.map((id) => ITEMS[id]).filter(Boolean);
 
 export const art = (item: Pick<Item, "art">, px: number) => item.art.replaceAll("{n}", String(Math.round(px)));
 
-export function whereToGet(item: Pick<Item, "aisle" | "title" | "creator" | "link">): { label: string; href: string }[] {
+export function whereToGet(item: Pick<Item, "aisle" | "title" | "creator" | "link"> & { source?: string }): { label: string; href: string }[] {
   const q = encodeURIComponent(`${item.title} ${item.creator}`);
-  if (item.aisle === "books")
-    return [
-      { label: "Find it at a bookshop", href: `https://bookshop.org/search?keywords=${q}` },
-      ...(item.link ? [{ label: "Apple Books", href: item.link }] : []),
-    ];
-  if (item.aisle === "music")
-    return [
-      ...(item.link ? [{ label: "Listen on Apple Music", href: item.link }] : []),
-      { label: "Find the record", href: `https://www.discogs.com/search/?q=${q}&type=release` },
-    ];
-  return [
-    ...(item.link ? [{ label: "Watch on Apple TV", href: item.link }] : []),
-    { label: "Where to watch", href: `https://www.justwatch.com/us/search?q=${encodeURIComponent(item.title)}` },
-  ];
+  const find =
+    item.aisle === "books"
+      ? { label: "Find it at a bookshop", href: `https://bookshop.org/search?keywords=${q}` }
+      : item.aisle === "music"
+        ? { label: "Find the record", href: `https://www.discogs.com/search/?q=${q}&type=release` }
+        : { label: "Where to watch", href: `https://www.justwatch.com/us/search?q=${encodeURIComponent(item.title)}` };
+  // linked from another site: send them back there first
+  if (item.source && item.link) {
+    const verb = item.aisle === "films" ? "Watch" : item.aisle === "music" ? "Listen" : "See it";
+    return [{ label: `${verb} on ${item.source}`, href: item.link }, find];
+  }
+  const appleLabel = item.aisle === "books" ? "Apple Books" : item.aisle === "music" ? "Listen on Apple Music" : "Watch on Apple TV";
+  const apple = item.link ? [{ label: appleLabel, href: item.link }] : [];
+  return item.aisle === "books" ? [find, ...apple] : [...apple, find];
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Heading, Text } from "@radix-ui/themes";
+import { Container, Flex, Heading, Section, Text } from "@radix-ui/themes";
 import TopBar from "../components/TopBar.tsx";
-import { Thing } from "../components/Shelf.tsx";
+import { Cover } from "../components/Shelf.tsx";
 import { getGift } from "../api.ts";
 import { answerFor } from "../verdicts.ts";
 import type { Gift } from "../types.ts";
@@ -35,16 +35,24 @@ export default function Answer({ id }: { id: string }) {
   return (
     <>
       <TopBar />
-      <main className="answer">
-        {gift && <Thing item={gift.item} size={200} lazy={false} />}
-        <Heading as="h1" size="8" weight="regular" mt="3" aria-live="polite">
-          {answer && <answer.Icon size={30} aria-hidden="true" />} {status}
-        </Heading>
-        {gift && (
-          <Text as="p" size="3" color="gray">
-            {gift.item.title}
-          </Text>
-        )}
+      <main>
+        <Section size="3">
+          <Container size="1" px="5">
+            <Flex direction="column" align="center" gap="4">
+              {gift && <Cover item={gift.item} width="200px" />}
+              <Heading as="h1" size="8" align="center" aria-live="polite">
+                <Flex as="span" align="center" justify="center" gap="3">
+                  {answer && <answer.Icon size={30} aria-hidden="true" />} {status}
+                </Flex>
+              </Heading>
+              {gift && (
+                <Text as="p" size="3" color="gray">
+                  {gift.item.title}
+                </Text>
+              )}
+            </Flex>
+          </Container>
+        </Section>
       </main>
     </>
   );

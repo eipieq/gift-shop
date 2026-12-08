@@ -1,0 +1,313 @@
+{
+  "skills": {
+    "alignment": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "ac9f45cc781c3d00a8365a5ef8a8887db5fec4a773e38765b49ef7810a8fa2c3",
+      "skillPath": "skills/alignment/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "animate": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "7e070477f425521fc9cabab1d91b0fa123b2fdf432a0011d799076f779787afe",
+      "skillPath": "skills/animate/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "animate-expo": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "586a3cdf558b5bf48009033ec9de499f81e603ee2d8f832423d3627de719b0b3",
+      "skillPath": "skills/animate-expo/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "animation-performance": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "ee6330b949f30082d1045c69ebd15c6df2093e07d4565a8488998164b8184f49",
+      "skillPath": "skills/animation-performance/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "animation-vocabulary": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "0b69987e4592b35b445c83e35aa5427731141c187be70b7847f6b507c103887e",
+      "skillPath": "skills/animation-vocabulary/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "apple-design": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "a78373273de67017e0b217a936d88782a2ab27ef54aa7150f0e7d30739823824",
+      "skillPath": "skills/apple-design/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "ask-sonner": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "026d35db318ee79b8e497b3a317f655ef3de1d8a95b04cf488cf1c176e20266e",
+      "skillPath": "skills/ask-sonner/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "audit": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "fe77d181de0a8e2595d6d74f540ad63dd87ce6f5613fb746191e3ea834fe76c8",
+      "skillPath": "skills/audit/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "avatar": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "25537f172ee8f518a374451e432eec4c4bbb667220cdc0f5eb8bcb2b697ab62a",
+      "skillPath": "skills/avatar/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "blank-page": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "1bd07c915b1f10538944934e9f8526a228b5c986d45dd82a1afaaf994884e1a0",
+      "skillPath": "skills/blank-page/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "bots": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "0693e337f1cdcf089cdafceb55621947e4dd29c38d623fe55e4d8f209a2166fd",
+      "skillPath": "skills/bots/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "break-ui": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "919dcc4c45f389e77e444a20755d3cfb7cda5820c0272e35a263924e20167ee1",
+      "skillPath": "skills/break-ui/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "color": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "abc6bfcee932281a26e63397890a38d6460bfe153564f3ab33b4ab351a85bf02",
+      "skillPath": "skills/color/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "copy": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "bcba0130c24d2e8bcee016b5fb733833d83d6bedbb2c5c38a812e58346d7dee9",
+      "skillPath": "skills/copy/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "deconstruct": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "78c8ca181f4a6a9221333b7c2b3d529e9f406caac6744631f632641b738e55f9",
+      "skillPath": "skills/deconstruct/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "defaults": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "9c44edfff3dfd5d999ec034fc8a6eeb8b406b1b3d18f394332f12d1d17b5adcc",
+      "skillPath": "skills/defaults/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "emil-design-eng": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "e4951020f81b917ac65e3fbec43c2932f85d64529ac63b30d70c70085f7153e9",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "find-animation-opportunities": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "f2068e208c77ddb7d0674a91a649f6a43f50e72dc8c8be5dae1603f6980ca440",
+      "skillPath": "skills/find-animation-opportunities/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "frames": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "3b3ebac37a638685e8112aa576a6fdf59892af6285cb13edca127ac083ee61f2",
+      "skillPath": "skills/frames/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "gather": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "494d4636c05ed57bca8cc09b386a1d83601fe6053a8139d2354d5a4673190858",
+      "skillPath": "skills/gather/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "icons": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "f94fcf621336fa0c111fd386c5e7f554707881490c9642c09abe6ae347bbf276",
+      "skillPath": "skills/icons/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "improve-animations": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "a97d29ffcca20edb5d20f116bf215fd8af4e0882a4b35947891470ddf239c953",
+      "skillPath": "skills/improve-animations/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "keyboard": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "222be20156a2c589e4d8139e6b1dccbe19198fee5e62ca704ffe6eb972408918",
+      "skillPath": "skills/keyboard/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "lab": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "5c10edd9f81a99ad439d52fe095ea6d3c55c6fb19bcba1c4509f2ba308a54bde",
+      "skillPath": "skills/lab/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "match": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "5c113db9796ec1547ae1c1f4d070eb049372dfddd9b4d90cf9c07ab195d952db",
+      "skillPath": "skills/match/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "mobile-native": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "2d4e839e1b4cc317a37a7cfdbb1b4e98c392b500b6cb845e2e00e1b6f7e85d87",
+      "skillPath": "skills/mobile-native/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "motion": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "ba8db057be62159b4b03bfdcb3a7211252d450f602c71387f1f9ce9ac1b1c339",
+      "skillPath": "skills/motion/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "pick-ui-library": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "1b086aca392c3a0593aa144ce60d6c545a4e7ca29eed8b261cc41503a01f2ea4",
+      "skillPath": "skills/pick-ui-library/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "playful-design-router": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "1a45686df0de018057ed284dd9cdd8608fcc26ea88bc18cab5a5ec4ca3c0e534",
+      "skillPath": "skills/playful-design-router/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "prose": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "54b83350df7335ee04e69571f908fae9da3f0f335837826103af044dcf72df18",
+      "skillPath": "skills/prose/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "prototype": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "de4261dc12d48ec6c6ccf94d1b11f3be9794ab7f4bf625ac5fcc78361e5ee0b0",
+      "skillPath": "skills/prototype/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "remove-animations": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "43d18c8fe435b968e6f7d0d191286a194146d726c7e48ac598b9083de70c3eb0",
+      "skillPath": "skills/remove-animations/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "restraint": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "0031945ff515237c6e93884698937a62739df6e882739c04c7ae2cd264360536",
+      "skillPath": "skills/restraint/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "reuse": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "c84910136d5fc6a6951bfb59f3ac6da0a0e46fc6416d66be86f68f81032b73d6",
+      "skillPath": "skills/reuse/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "review-animations": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "4e75c7391c015acb09477e7384285007d6a91862ddf06265f0a2c8c491081766",
+      "skillPath": "skills/review-animations/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "rule": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "5436646ddca2a590ae6dabff2258bf3c816a1871b261e2467a8b9666de04b4b0",
+      "skillPath": "skills/rule/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "scope": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "c6cd88d5ddc1c9a9f4460abf3bb03411ff0f77dedde1b2d94062dffd7abfa359",
+      "skillPath": "skills/scope/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "ship": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "afb4c5878d7eb81bb3a934f33019d4d839c85aefc0301b5709c51d88deca6e96",
+      "skillPath": "skills/ship/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "sketchbook": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "fa1a590367dbcdee07a2c20a9403c3f6a0122dfe804491a61ca777613e51033b",
+      "skillPath": "skills/sketchbook/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "stageshow": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "4069ec2864439c5d1be0efc97cf212884a1cb24494c2a036a76f6efa84c0f5e6",
+      "skillPath": "skills/stageshow/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "verify": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "7de34c34d8eb7f33afce8d6ad0df5b0c18790c32a46b39212dc6206d8f2cf645",
+      "skillPath": "skills/verify/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "viewports": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "0e375630961c65eb663d95aa1dcff1193c525c276acdbcc659737f9980418255",
+      "skillPath": "skills/viewports/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "79be6a83d71987900e77005fd2c766713fafd20b3890141d54d111aa020dd770",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    },
+    "write-swift": {
+      "commit": "51acd8d581c1a64f7b6d91aeb3a800c4671883ac",
+      "computedHash": "3c1b9a4e1e72447d2e7386c6894edd9b2531cc5cff9b68a5125f1661babcb570",
+      "skillPath": "skills/write-swift/SKILL.md",
+      "source": "Playful-Design/router",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

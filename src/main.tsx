@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "allo-font"; // Allo by Josh Puckett, SIL OFL 1.1: https://allo.joshpuckett.me
 import "@radix-ui/themes/styles.css";
+import "@teamofsilicons/silicon-ui/styles.css"; // Silicon UI foundations: colour, type, space, corners, motion
 import { Theme } from "@radix-ui/themes";
 import "./styles.css";
 
@@ -17,7 +18,7 @@ if (go && /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films|find|tren
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Theme accentColor="indigo" grayColor="gray" radius="small" hasBackground={false}>
+    <Theme accentColor="blue" grayColor="gray" radius="medium">
       <App />
     </Theme>
   </StrictMode>,

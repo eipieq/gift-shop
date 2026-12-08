@@ -20,11 +20,10 @@ type Props = {
   onHint?: (h: string) => void;
   onReady?: (p: Parcel) => void;
   sound?: boolean;
-  className?: string;
 };
 
 // The wrapped gift on a canvas that fills its box.
-export default function ParcelView({ item, design, mode, label, onDesign, onPhase, onHint, onReady, sound = true, className }: Props) {
+export default function ParcelView({ item, design, mode, label, onDesign, onPhase, onHint, onReady, sound = true }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const parcel = useRef<Parcel | null>(null);
@@ -70,7 +69,7 @@ export default function ParcelView({ item, design, mode, label, onDesign, onPhas
   }, [design]);
 
   return (
-    <div ref={box} className={`parcel-view ${className ?? ""}`}>
+    <div ref={box} className="parcel-view">
       <canvas ref={canvas} role="img" aria-label={label} />
     </div>
   );

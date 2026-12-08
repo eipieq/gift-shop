@@ -16,7 +16,7 @@ const CACHE = new URL("./.search-cache.json", import.meta.url);
 const REVIEW = process.env.REVIEW_HTML; // optional contact sheet for checking covers by eye
 const FRESH = process.argv.includes("--fresh");
 
-export type CatalogueItem = {
+type CatalogueItem = {
   id: string;
   aisle: Aisle;
   title: string;
@@ -29,7 +29,7 @@ export type CatalogueItem = {
   aspect: number; // cover width / height
   link: string;
 };
-export type Catalogue = {
+type Catalogue = {
   shelves: { id: string; aisle: Aisle; title: string; blurb: string; items: string[] }[];
   items: Record<string, CatalogueItem>;
 };

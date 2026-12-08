@@ -8,7 +8,7 @@ import type { GiftItem } from "./types.ts";
 const stockroom = new Map<string, GiftItem>();
 export const remember = (items: GiftItem[]) => items.forEach((i) => stockroom.set(i.id, i));
 
-export type AnyItem = Item | GiftItem;
+type AnyItem = Item | GiftItem;
 
 export function useItem(id: string) {
   const known = ITEMS[id] ?? stockroom.get(id) ?? null;

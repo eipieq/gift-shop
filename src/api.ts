@@ -8,6 +8,9 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+const post = <T>(url: string, body?: unknown) =>
+  call<T>(url, body === undefined ? { method: "POST" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
 export const searchStockroom = (aisle: Aisle, q: string) =>
   call<{ items: GiftItem[] }>(`/api/search?aisle=${aisle}&q=${encodeURIComponent(q)}`).then((r) => r.items);
 
@@ -22,24 +25,14 @@ export async function searchEverywhere(q: string): Promise<Record<Aisle, GiftIte
   return { books, music, films };
 }
 
+export type ClerkTurn = { role: "user" | "clerk"; text: string };
+export const askClerk = (turns: ClerkTurn[]) => post<{ reply: string; picks: string[]; by: "otto" | "shelves" }>("/api/clerk", { turns });
+
 export const getItem = (id: string) => call<GiftItem>(`/api/item/${encodeURIComponent(id)}`);
 
-export const createGift = (g: { item: { id: string }; design: Design; tag: { to: string; from: string; note: string } }) =>
-  call<{ id: string }>("/api/gifts", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      item: g.item,
-      design: { paper: g.design.paper, ribbon: g.design.ribbon, tie: g.design.tie, stickers: g.design.stickers, seed: g.design.seed },
-      tag: g.tag,
-    }),
-  });
+export const createGift = ({ item, design: { paper, ribbon, tie, stickers, seed }, tag }: { item: { id: string }; design: Design; tag: { to: string; from: string; note: string } }) =>
+  post<{ id: string }>("/api/gifts", { item, design: { paper, ribbon, tie, stickers, seed }, tag });
 
 export const getGift = (id: string) => call<Gift>(`/api/gifts/${encodeURIComponent(id)}`);
-export const markOpened = (id: string) => call<{ openedAt: string }>(`/api/gifts/${encodeURIComponent(id)}/open`, { method: "POST" });
-export const sendVerdict = (id: string, pick: Verdict) =>
-  call<{ verdict: NonNullable<Gift["verdict"]> }>(`/api/gifts/${encodeURIComponent(id)}/verdict`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ pick }),
-  });
+export const markOpened = (id: string) => post<{ openedAt: string }>(`/api/gifts/${encodeURIComponent(id)}/open`);
+export const sendVerdict = (id: string, pick: Verdict) => post<{ verdict: NonNullable<Gift["verdict"]> }>(`/api/gifts/${encodeURIComponent(id)}/verdict`, { pick });

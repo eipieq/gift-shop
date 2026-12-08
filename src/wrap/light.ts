@@ -5,8 +5,8 @@
 // doesn't move, so it's computed once per parcel size.
 import { seeded, range, valueNoise, makeCanvas } from "./rand.ts";
 
-export type Finish = "matte" | "kraft" | "foil";
-export type LightMaps = { shade: HTMLCanvasElement; glow: HTMLCanvasElement };
+type Finish = "matte" | "kraft" | "foil";
+type LightMaps = { shade: HTMLCanvasElement; glow: HTMLCanvasElement };
 
 export const LIGHT = (() => {
   const l = [-0.42, -0.6, 0.68];
@@ -15,7 +15,7 @@ export const LIGHT = (() => {
 })();
 
 // Signed distance to a rounded rectangle (positive inside).
-export function insideRoundRect(x: number, y: number, w: number, h: number, r: number) {
+function insideRoundRect(x: number, y: number, w: number, h: number, r: number) {
   const qx = Math.abs(x - w / 2) - (w / 2 - r);
   const qy = Math.abs(y - h / 2) - (h / 2 - r);
   const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
@@ -62,10 +62,10 @@ export function paperLight(o: {
     });
   }
   // Folds from the roll: one long valley each way, slightly off centre.
-  const folds = [
+  creases.push(
     { cx: o.w * range(r, 0.46, 0.54), cy: o.h / 2, dx: 0, dy: 1, L: o.h, a: -0.42 * u * amp, s: 1.3 * u },
     { cx: o.w / 2, cy: o.h * range(r, 0.47, 0.53), dx: 1, dy: 0, L: o.w, a: -0.32 * u * amp, s: 1.2 * u },
-  ];
+  );
 
   const bev = o.bevel * u, rad = o.radius * u;
   for (let gy = 0; gy < gh; gy++) {
@@ -75,7 +75,7 @@ export function paperLight(o: {
         n1(x / (170 * u), y / (170 * u)) * 1.7 * u * amp +
         n2(x / (44 * u), y / (44 * u)) * 0.55 * u * amp +
         n3(x / (16 * u), y / (16 * u)) * 0.2 * u * amp;
-      for (const c of [...creases, ...folds]) {
+      for (const c of creases) {
         const px = x - c.cx, py = y - c.cy;
         const t = px * c.dx + py * c.dy;
         if (t < -c.L || t > c.L) continue;

@@ -6,8 +6,8 @@
 // bow loop, a twisting tail or a loose ribbon falling off the parcel.
 import { LIGHT } from "./light.ts";
 
-export type RibbonKind = "satin" | "velvet" | "check" | "twine" | "jute";
-export type RGB = [number, number, number];
+type RibbonKind = "satin" | "velvet" | "check" | "twine" | "jute";
+type RGB = [number, number, number];
 export type RibbonDef = { id: string; name: string; kind: RibbonKind; rgb: RGB; alt?: RGB; width: number };
 export type Tie = "cross" | "band" | "none";
 
@@ -33,7 +33,7 @@ const rgb = (c: number[], k = 1, add = 0) =>
   `rgb(${clamp(c[0] * k + add) | 0},${clamp(c[1] * k + add) | 0},${clamp(c[2] * k + add) | 0})`;
 
 // Catmull-Rom through control points [x, y, twist], sampled evenly per span.
-export function spline(ctrl: [number, number, number][], perSpan: number, width: number | ((t: number) => number)): SP[] {
+function spline(ctrl: [number, number, number][], perSpan: number, width: number | ((t: number) => number)): SP[] {
   const pts: SP[] = [];
   const P = [ctrl[0], ...ctrl, ctrl[ctrl.length - 1]];
   const spans = ctrl.length - 1;
@@ -287,7 +287,7 @@ export function bandStrip(x0: number, y0: number, x1: number, y1: number, w: num
 }
 
 // ---------------------------------------------------------------- bow
-export type BowParts = { tails: SP[][]; loops: SP[][]; knot: SP[]; holes: Path2D[] };
+type BowParts = { tails: SP[][]; loops: SP[][]; knot: SP[]; holes: Path2D[] };
 
 // A bow at (cx, cy). `g` is the size of the bow in px per bow unit; `w` the ribbon
 // width in px. `slack` 0..1 loosens it (1 = the loops have pulled through).
@@ -382,7 +382,7 @@ export function drawBow(ctx: CanvasRenderingContext2D, b: BowParts, def: RibbonD
   if (!isString(def)) {
     // the inside of each loop, in its own shade
     for (const h of b.holes) {
-      ctx.fillStyle = rgb(def.kind === "check" ? def.rgb : def.rgb, 0.42);
+      ctx.fillStyle = rgb(def.rgb, 0.42);
       ctx.fill(h);
     }
   }
@@ -403,7 +403,7 @@ export function drawBow(ctx: CanvasRenderingContext2D, b: BowParts, def: RibbonD
 }
 
 // ---------------------------------------------------------------- tag
-export type TagGeom = { x: number; y: number; w: number; h: number; rot: number; hole: { x: number; y: number } };
+type TagGeom = { x: number; y: number; w: number; h: number; rot: number; hole: { x: number; y: number } };
 
 // A tag hanging from the knot by a short string, swinging by `swing` radians.
 export function tagGeometry(kx: number, ky: number, u: number, swing = 0): TagGeom {
@@ -413,7 +413,7 @@ export function tagGeometry(kx: number, ky: number, u: number, swing = 0): TagGe
   return { x: hx, y: hy, w, h, rot, hole: { x: hx, y: hy } };
 }
 
-export function tagPath(t: TagGeom): Path2D {
+function tagPath(t: TagGeom): Path2D {
   const p = new Path2D();
   const { w, h } = t;
   const c = h * 0.32;

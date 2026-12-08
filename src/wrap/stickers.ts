@@ -233,7 +233,6 @@ export const STICKERS: Def[] = [
       ctx.fillRect(-iw / 2, -h / 2 + w * 0.1, iw, ih);
       // a little tree under a star
       ctx.fillStyle = "#e9c76b";
-      star(ctx, s * 0.06);
       ctx.save();
       ctx.translate(0, -h / 2 + w * 0.1 + ih * 0.2);
       star(ctx, s * 0.06);
@@ -379,18 +378,17 @@ export const STICKERS: Def[] = [
       const body = new Path2D();
       body.arc(0, -s * 0.26, s * 0.15, 0, TAU);
       body.roundRect(-s * 0.14, -s * 0.14, s * 0.28, s * 0.32, s * 0.08);
-      const limb = (x0: number, y0: number, x1: number, y1: number) => {
-        const p = new Path2D();
-        p.moveTo(x0 * s, y0 * s);
-        p.lineTo(x1 * s, y1 * s);
-        return p;
-      };
       ctx.fillStyle = "#b8743d";
       ctx.fill(body);
       ctx.lineCap = "round";
       ctx.lineWidth = s * 0.13;
       ctx.strokeStyle = "#b8743d";
-      for (const p of [limb(-0.1, -0.08, -0.3, 0.02), limb(0.1, -0.08, 0.3, -0.04), limb(-0.07, 0.14, -0.15, 0.38), limb(0.07, 0.14, 0.16, 0.38)]) ctx.stroke(p);
+      ctx.beginPath();
+      for (const [x0, y0, x1, y1] of [[-0.1, -0.08, -0.3, 0.02], [0.1, -0.08, 0.3, -0.04], [-0.07, 0.14, -0.15, 0.38], [0.07, 0.14, 0.16, 0.38]]) {
+        ctx.moveTo(x0 * s, y0 * s);
+        ctx.lineTo(x1 * s, y1 * s);
+      }
+      ctx.stroke();
       ctx.strokeStyle = "#fffaf2";
       ctx.lineWidth = s * 0.025;
       ctx.setLineDash([s * 0.035, s * 0.025]);

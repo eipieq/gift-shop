@@ -1,0 +1,44 @@
+# si:otto on Silicon (stemcell): the clerk at APOLLO, who helps shoppers pick a gift from the shop's shelves.
+# The shop's server answers each shopper with bin/otto-answer (persona.md and shelves.md, through the Claude API),
+# like si:zap's bin/zap-answer, so Otto keeps answering while Omni's model catalog is down. The clerk isi below is
+# the Omni-run Otto: the shop can go back to it with `silicon send si:otto clerk … --id shop-…` (one session per
+# shopper, read back with `silicon show`). Otto takes no DMs.
+#
+# Install with scripts/otto-install.sh, which copies this folder to ~/silicons/otto, writes shelves.md from the
+# catalogue, then compiles and connects it. The STK is read from ~/.silicon/otto.stk (mode 600), and the Claude API
+# key from ~/.silicon/anthropic.key.
+
+silicon:
+  id: si:otto
+  token: ! cat "$HOME/.silicon/otto.stk"
+  timezone: Asia/Kolkata
+  SILICON_HOME: ! pwd
+  inference_providers:
+    - all-available-providers
+  setup:
+    - ! mkdir -p workspace
+
+isi:
+  clerk:
+    model: claude/sonnet/latest/low
+    # `session` keeps each shopper's `silicon send --id shop-…` in its own conversation; `global` would put every
+    # shopper in one shared session.
+    primary_send_mode: session
+    session_type: persistent
+    apps: []
+    dna:
+      assemble:
+        - persona.md
+        - shelves.md
+      next_refresh: 30min
+
+access:
+  clerk: []
+
+# Nobody reaches Otto through an app: every ting stops here, before any model sees it.
+flow:
+  - for:
+      list: '{request.tings}'
+      var: ting
+      then:
+        - continue: {reason: 'Otto only answers the shop ({var.ting.type})'}

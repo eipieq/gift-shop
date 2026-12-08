@@ -122,7 +122,6 @@ export function drawScrap(ctx: CanvasRenderingContext2D, s: Scrap, u: number) {
   ctx.shadowOffsetX = (2 + lift * 8) * u;
   ctx.shadowOffsetY = (4 + lift * 14) * u;
   if (crumple < 1) {
-    ctx.globalAlpha *= 1;
     ctx.drawImage(s.flat, -bw / 2, -bh / 2, bw, bh);
     ctx.shadowColor = "transparent";
     ctx.globalAlpha = (s.leave ? Math.max(0, s.life) : 1) * crumple;
