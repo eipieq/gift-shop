@@ -4,4 +4,8 @@
 if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -f "$HOME/.silicon/anthropic.key" ]; then
   ANTHROPIC_API_KEY=$(cat "$HOME/.silicon/anthropic.key"); export ANTHROPIC_API_KEY
 fi
-exec /usr/bin/python3 "$(dirname "$0")/otto-answer.py" "$@"
+# scripts/otto-install.sh puts the Claude SDK in Otto's own venv; without one, try python3 on PATH.
+here=$(dirname "$0")
+python="$here/../.venv/bin/python3"
+[ -x "$python" ] || python=python3
+exec "$python" "$here/otto-answer.py" "$@"

@@ -16,6 +16,10 @@ mkdir -p "$home/bin"
 cp "$repo/silicons/otto/bin/otto-answer" "$repo/silicons/otto/bin/otto-answer.py" "$home/bin/"
 chmod +x "$home/bin/otto-answer"
 
+# Otto's own Python with the Claude SDK, for bin/otto-answer: the system python3 usually doesn't have it.
+[ -x "$home/.venv/bin/python3" ] || python3 -m venv "$home/.venv"
+"$home/.venv/bin/python3" -m pip install -q --disable-pip-version-check -r "$repo/silicons/otto/requirements.txt"
+
 # The shelves, one line per thing we stock: what Otto may pick from, by id.
 python3 - "$repo/src/data/catalogue.json" > "$home/shelves.md" <<'PY'
 import json, sys

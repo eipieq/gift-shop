@@ -5,3 +5,8 @@ node_modules/
 dist/
 scripts/.search-cache.json
 netlify/server/otto.gen.ts
+
+# Silicon interpreter state, created when a silicon in silicons/ is compiled or connected in place
+silicons/*/.silicon/
+silicons/*/.ting/
+silicons/*/.venv/
