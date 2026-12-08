@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import TopBar from "../components/TopBar.tsx";
+import Charts from "../components/Charts.tsx";
 import Shelf, { Thing } from "../components/Shelf.tsx";
 import { AISLES, aisleName, itemsOn, shelvesFor, whereToGet, type Aisle } from "../catalogue.ts";
 import { onLink } from "../router.ts";
@@ -19,7 +20,7 @@ export default function Shop({ path }: { path: string }) {
 }
 
 // ---------------------------------------------------------------- the shop front
-// Being rebuilt section by section: for now just the stripe and the sign.
+// Being rebuilt section by section: the sign, the stripe, then the charts.
 function Home() {
   return (
     <>
@@ -45,7 +46,9 @@ function Home() {
         Happy holidays from APOLLO · gift wrapping is free all season
         <span className="stripe__emoji" aria-hidden="true">🎁</span>
       </p>
-      <main className="home" />
+      <main className="home">
+        <Charts />
+      </main>
     </>
   );
 }

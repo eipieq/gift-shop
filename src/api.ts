@@ -11,6 +11,9 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export const searchStockroom = (aisle: Aisle, q: string) =>
   call<{ items: GiftItem[] }>(`/api/search?aisle=${aisle}&q=${encodeURIComponent(q)}`).then((r) => r.items);
 
+export type Chart = Record<Aisle, GiftItem[]>;
+export const getCharts = () => call<{ updated: string; trending: Chart; christmas: Chart }>("/api/charts");
+
 export const getItem = (id: string) => call<GiftItem>(`/api/item/${encodeURIComponent(id)}`);
 
 export const createGift = (g: { item: { id: string }; design: Design; tag: { to: string; from: string; note: string } }) =>

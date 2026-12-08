@@ -130,6 +130,89 @@ async function lookupItem(id: string): Promise<GiftItem | null> {
 }
 
 // ---------------------------------------------------------------------------
+// Charts: what people are buying right now, from Apple's top-paid iTunes
+// charts (books, albums, films). Trending is the overall charts; Christmas
+// picks the Christmas titles out of the overall and genre charts, so it's
+// this year's sellers alongside the old favourites still selling.
+// ---------------------------------------------------------------------------
+type ChartKind = "toppaidebooks" | "topalbums" | "topmovies";
+const XMAS = /christmas|holiday|santa|no[eë]l|mistletoe|yule|december|sleigh|reindeer|jingle|gingerbread|grinch|nutcracker|snowed[- ]in|north pole|xmas|scrooge|nativity|advent\b|home alone|polar express|love actually|^elf\b|miracle on 34th|krampus|klaus\b/i;
+const CHART_SIZE = 12;
+
+async function chart(kind: ChartKind, genre?: number): Promise<any[]> {
+  return cached(`chart:${kind}:${genre ?? "all"}`, async () => {
+    const res = await fetch(`https://itunes.apple.com/us/rss/${kind}/limit=100${genre ? `/genre=${genre}` : ""}/json`, {
+      headers: { "User-Agent": "apollo-gift-shop/1.0" },
+    });
+    if (!res.ok) throw new Error(`Apple chart ${res.status}`);
+    const entry = (await res.json()).feed?.entry ?? [];
+    return Array.isArray(entry) ? entry : [entry];
+  });
+}
+
+const tidyTitle = (t: string) =>
+  t
+    .replace(/\s*[([][^)\]]*(edition|deluxe|mix|remaster|soundtrack|version|anniversary|unabridged|expanded|winner|prize)[^)\]]*[)\]]/gi, "")
+    .trim();
+const isChristmas = (e: any) => XMAS.test(e["im:name"]?.label ?? "") || /holiday|christmas/i.test(e.category?.attributes?.label ?? "");
+
+async function chartItem(e: any, aisle: Aisle): Promise<GiftItem | null> {
+  const appleId = e.id?.attributes?.["im:id"];
+  const title = tidyTitle(e["im:name"]?.label ?? "");
+  if (!appleId || !title || JUNK.test(title)) return null;
+  const art = artTemplate(e["im:image"]?.at(-1)?.label);
+  const link = (Array.isArray(e.link) ? e.link[0] : e.link)?.attributes?.href;
+  const creator = e["im:artist"]?.label ?? "";
+  return {
+    id: `x-${aisle[0]}-${appleId}`,
+    aisle,
+    title,
+    creator: creator === "Unknown" ? "" : creator,
+    year: Number(String(e["im:releaseDate"]?.label ?? "").slice(0, 4)) || undefined,
+    genre: e.category?.attributes?.label,
+    art,
+    aspect: aisle === "music" ? 1 : await aspectOf(art, aisle === "films" ? 0.667 : 0.66),
+    link: cleanLink(link),
+  };
+}
+
+// The first `n` entries across several charts, taken in turn from each so no one chart crowds the rest.
+function interleave(lists: any[][], keep: (e: any) => boolean, n: number) {
+  const seen = new Set<string>(), out: any[] = [];
+  const queues = lists.map((l) => l.filter(keep));
+  for (let i = 0; out.length < n && queues.some((q) => i < q.length); i++)
+    for (const q of queues) {
+      const e = q[i], id = e?.id?.attributes?.["im:id"];
+      if (e && id && !seen.has(id) && out.length < n) seen.add(id), out.push(e);
+    }
+  return out;
+}
+
+const KIND: Record<Aisle, ChartKind> = { books: "toppaidebooks", music: "topalbums", films: "topmovies" };
+// Genre charts where Christmas titles turn up: Romance, Mysteries, Fiction, Cookbooks;
+// Holiday albums; Holiday films.
+const XMAS_GENRES: Record<Aisle, number[]> = { books: [9003, 9032, 9031, 9028], music: [8], films: [4420] };
+
+async function charts() {
+  return cached("charts", async () => {
+    const shelf = async (aisle: Aisle, christmas: boolean) => {
+      const lists = [await chart(KIND[aisle])];
+      if (christmas) lists.push(...(await Promise.all(XMAS_GENRES[aisle].map((g) => chart(KIND[aisle], g).catch(() => [])))));
+      // the overall chart first for Christmas too: that's where the biggest sellers are
+      const picked = christmas ? interleave([lists[0]], isChristmas, CHART_SIZE * 2).concat(interleave(lists.slice(1), isChristmas, CHART_SIZE * 2)) : lists[0].filter((e) => !isChristmas(e));
+      const items = (await Promise.all(picked.map((e) => chartItem(e, aisle)))).filter((x): x is GiftItem => !!x);
+      return [...new Map(items.map((i) => [i.id, i])).values()].slice(0, CHART_SIZE);
+    };
+    const all = async (christmas: boolean) => {
+      const [books, music, films] = await Promise.all(AISLES.map((a) => shelf(a, christmas).catch(() => [])));
+      return { books, music, films };
+    };
+    const [trending, christmas] = await Promise.all([all(false), all(true)]);
+    return { updated: new Date().toISOString(), trending, christmas };
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Gift storage: Netlify Blobs in production, in memory for plain local dev.
 // ---------------------------------------------------------------------------
 type GiftStore = { get(id: string): Promise<Gift | null>; set(id: string, gift: Gift): Promise<void> };
@@ -198,6 +281,17 @@ app.get("/api/search", async (c) => {
   } catch (err) {
     console.error("[search]", err);
     return c.json({ error: "The stockroom's busy. Try again in a minute." }, 502);
+  }
+});
+
+app.get("/api/charts", async (c) => {
+  try {
+    const data = await charts();
+    c.header("Cache-Control", "public, max-age=1800");
+    return c.json(data);
+  } catch (err) {
+    console.error("[charts]", err);
+    return c.json({ error: "The charts are being updated. Try again in a minute." }, 502);
   }
 });
 
