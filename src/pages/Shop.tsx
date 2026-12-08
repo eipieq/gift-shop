@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
 import Charts, { useCharts } from "../components/Charts.tsx";
 import FindForm from "../components/FindForm.tsx";
+import { Card, Heading, Text } from "@radix-ui/themes";
+import Stripe from "../components/Stripe.tsx";
 import Find from "./Find.tsx";
 import Shelf, { Thing } from "../components/Shelf.tsx";
 import { AISLES, aisleName, art, itemsOn, shelvesFor, whereToGet, type Aisle } from "../catalogue.ts";
@@ -46,16 +48,16 @@ function Home() {
           ))}
         </nav>
       </header>
-      <p className="stripe" role="note">
-        How well do you know them? Pick it, wrap it, find out
-      </p>
+      <Stripe />
       <main className="home hero">
         <section className="hero__find" aria-labelledby="find-title">
-          <h2 id="find-title" className="hero__title">
-            Find something for them
-          </h2>
+          <Heading as="h2" id="find-title" size="9" className="hero__title">
+            Pick something for your friend
+          </Heading>
           <FindForm />
-          <p className="hero__sources">Paste a link from Amazon, Apple, Spotify, MUBI, Goodreads or Letterboxd</p>
+          <Text as="p" size="2" color="gray" className="hero__sources">
+            Paste a link from Amazon, Apple, Spotify, MUBI, Goodreads or Letterboxd
+          </Text>
         </section>
         <TrendingCard />
       </main>
@@ -68,17 +70,23 @@ function TrendingCard() {
   const { data } = useCharts();
   const covers = data ? [data.trending.books[0], data.trending.music[0], data.trending.films[0]].filter(Boolean) : [];
   return (
-    <a className="hero__trending" href="/trending" onClick={onLink}>
-      <span className="hero__covers" aria-hidden="true">
-        {covers.map((c) => (
-          <img key={c.id} className={`hero__cover hero__cover--${c.aisle}`} src={art(c, 400)} alt="" />
-        ))}
-      </span>
-      <span className="hero__title">Trending now</span>
-      <span className="hero__go">
-        This week's bestsellers <ArrowRight className="icon" aria-hidden="true" />
-      </span>
-    </a>
+    <div className="hero__trending">
+      <Card asChild size="4" className="hero__card">
+        <a href="/trending" onClick={onLink}>
+          <span className="hero__covers" aria-hidden="true">
+            {covers.map((c) => (
+              <img key={c.id} className={`hero__cover hero__cover--${c.aisle}`} src={art(c, 400)} alt="" />
+            ))}
+          </span>
+          <Heading as="h2" size="8">
+            Trending now
+          </Heading>
+          <Text size="3" color="gray" className="hero__go">
+            This week's bestsellers <ArrowRight className="icon" aria-hidden="true" />
+          </Text>
+        </a>
+      </Card>
+    </div>
   );
 }
 

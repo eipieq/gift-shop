@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "allo-font"; // Allo by Josh Puckett, SIL OFL 1.1: https://allo.joshpuckett.me
+import "@radix-ui/themes/styles.css";
+import { Theme } from "@radix-ui/themes";
 import "./styles.css";
 
 // Arriving at /?go=/g/abc (see the server's page-route fallback): open that page.
@@ -15,6 +17,8 @@ if (go && /^\/(?:(?:g|item|wrap|sent)\/[\w-]{1,40}|books|records|films|find|tren
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Theme accentColor="indigo" grayColor="gray" radius="small" hasBackground={false}>
+      <App />
+    </Theme>
   </StrictMode>,
 );

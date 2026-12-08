@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button, Card, Heading, Text } from "@radix-ui/themes";
 import { Gift } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
 import FindForm from "../components/FindForm.tsx";
@@ -53,27 +54,33 @@ function FromLink({ url }: { url: string }) {
     );
   }, [url]);
 
-  if (error) return <p className="find__note">{error}</p>;
-  if (!items) return <p className="find__note">Reading the link…</p>;
-  if (!items.length) return <p className="find__note">We couldn't find that one. Try searching by name.</p>;
+  if (error) return <Note>{error}</Note>;
+  if (!items) return <Note>Reading the link…</Note>;
+  if (!items.length) return <Note>We couldn't find that one. Try searching by name.</Note>;
   const pick = items[sel];
   return (
     <>
-      <section className="confirm" aria-labelledby="confirm-q">
+      <Card size="4" className="confirm" aria-labelledby="confirm-q">
         <div className="confirm__thing">
           <Thing item={pick} size={240} lazy={false} />
         </div>
         <div>
-          <h1 id="confirm-q" className="confirm__q">
+          <Text as="p" id="confirm-q" size="2" weight="bold" className="confirm__q">
             Is this it?
-          </h1>
-          <p className="confirm__title">{pick.title}</p>
-          <p className="confirm__by">{[pick.creator, pick.year].filter(Boolean).join(" · ")}</p>
-          <a className="primary confirm__wrap" href={`/wrap/${pick.id}`} onClick={onLink}>
-            <Gift className="icon" aria-hidden="true" /> Wrap it
-          </a>
+          </Text>
+          <Heading as="h1" size="8" className="confirm__title">
+            {pick.title}
+          </Heading>
+          <Text as="p" size="3" color="gray" mt="2">
+            {[pick.creator, pick.year].filter(Boolean).join(" · ")}
+          </Text>
+          <Button asChild size="4" mt="6">
+            <a href={`/wrap/${pick.id}`} onClick={onLink}>
+              <Gift className="icon" aria-hidden="true" /> Wrap it
+            </a>
+          </Button>
         </div>
-      </section>
+      </Card>
       {items.length > 1 && (
         <div className="chart-row find__others">
           <h2 className="chart-row__label">Not it?</h2>
@@ -110,14 +117,20 @@ function Results({ q }: { q: string }) {
   const none = found && Object.values(found).every((l) => !l.length);
   return (
     <section aria-labelledby="results-title">
-      <h1 id="results-title" className="find__title">
+      <Heading as="h1" id="results-title" size="8" mb="5">
         Results for “{q}”
-      </h1>
+      </Heading>
       {none ? (
-        <p className="find__note">Nothing found. Try another title, or paste a link.</p>
+        <Note>Nothing found. Try another title, or paste a link.</Note>
       ) : (
         ROWS.map((r) => <ChartRow key={r.aisle} aisle={r.aisle} name={r.name} items={found?.[r.aisle]} ranked={false} />)
       )}
     </section>
   );
 }
+
+const Note = ({ children }: { children: React.ReactNode }) => (
+  <Text as="p" size="3" color="gray" className="find__note">
+    {children}
+  </Text>
+);

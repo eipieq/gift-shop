@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Button, Flex, Text } from "@radix-ui/themes";
 import { ArrowUpRight } from "lucide-react";
 import ParcelView from "../components/ParcelView.tsx";
 import NeonSign from "../components/NeonSign.tsx";
@@ -143,12 +144,15 @@ export default function Unwrap({ id }: { id: string }) {
               </figure>
             )}
             <div className="verdict">
-              <p className="verdict__q">{tag.from ? `How well does ${tag.from} know you?` : "How well do they know you?"}</p>
-              <div className="verdict__picks">
+              <Text as="p" size="3" weight="bold">
+                {tag.from ? `How well does ${tag.from} know you?` : "How well do they know you?"}
+              </Text>
+              <Flex wrap="wrap" gap="2" mt="3">
                 {ANSWERS.map((a) => (
-                  <button
+                  <Button
                     key={a.pick}
-                    className={`verdict__pick ${verdict === a.pick ? "is-on" : ""}`}
+                    size="2"
+                    variant={verdict === a.pick ? "solid" : "outline"}
                     aria-pressed={verdict === a.pick}
                     onClick={() => {
                       const before = verdict;
@@ -157,9 +161,9 @@ export default function Unwrap({ id }: { id: string }) {
                     }}
                   >
                     <a.Icon className="icon" aria-hidden="true" /> {a.label}
-                  </button>
+                  </Button>
                 ))}
-              </div>
+              </Flex>
             </div>
             <ul className="where">
               {whereToGet(item).map((w) => (

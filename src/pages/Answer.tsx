@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Heading, Text } from "@radix-ui/themes";
 import TopBar from "../components/TopBar.tsx";
 import { Thing } from "../components/Shelf.tsx";
 import { getGift } from "../api.ts";
@@ -36,10 +37,14 @@ export default function Answer({ id }: { id: string }) {
       <TopBar />
       <main className="answer">
         {gift && <Thing item={gift.item} size={200} lazy={false} />}
-        <h1 className="answer__status" aria-live="polite">
+        <Heading as="h1" size="8" mt="3" aria-live="polite">
           {answer && <answer.Icon className="icon" aria-hidden="true" />} {status}
-        </h1>
-        {gift && <p className="answer__what">{gift.item.title}</p>}
+        </Heading>
+        {gift && (
+          <Text as="p" size="3" color="gray">
+            {gift.item.title}
+          </Text>
+        )}
       </main>
     </>
   );
