@@ -85,7 +85,7 @@ p { margin: 0; }
 }
 .topbar__home { text-decoration: none; }
 .topbar__mark { display: block; font: 400 30px/1 var(--serif); letter-spacing: 0.07em; }
-.topbar__aisles { display: flex; align-items: center; gap: 0.6em; font: 400 17px/1 var(--serif); letter-spacing: 0.02em; text-transform: uppercase; text-shadow: var(--shade); }
+.topbar__aisles { display: flex; align-items: center; gap: 0.6em; font: 500 17px/1 var(--sans); letter-spacing: 0.02em; text-transform: uppercase; text-shadow: var(--shade); }
 .topbar__aisles a { text-decoration: none; padding: 6px 0; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .topbar__aisles a:hover, .topbar__aisles a[aria-current="page"] { text-decoration-line: underline; }
 @media (max-width: 560px) {
@@ -95,8 +95,8 @@ p { margin: 0; }
 }
 
 /* ---------------- The shop front ---------------- */
-/* The masthead: one painted sign board in navy. The name and the
-   aisles are both set in Hedvig Letters Serif, in the same cream paint with
+/* The masthead: one painted sign board in navy. The name is set in
+   Hedvig Letters Serif and the aisles in Allo, in the same cream paint with
    the same small solid gilt shade, over a grainy board. */
 :root {
   --board: #16284a;
@@ -164,7 +164,7 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 /* the aisles run the full width of the name: big type, the gaps take up the rest */
 .masthead__aisles {
   display: flex; align-items: center; justify-content: space-between;
-  font: 400 calc(var(--title) * 0.33)/1 var(--serif); letter-spacing: 0.02em; text-transform: uppercase;
+  font: 500 calc(var(--title) * 0.33)/1 var(--sans); letter-spacing: 0.02em; text-transform: uppercase;
   color: var(--vellum); text-shadow: var(--shade);
 }
 .masthead__aisles a { text-decoration: none; padding: 4px 0; }
@@ -177,10 +177,10 @@ html:has(.home), body:has(.home) { background: #f7f7f7; }
 
 /* ---------------- UI kit: Radix Themes, set to APOLLO ---------------- */
 /* Navy from the sign as the accent, small sharp corners to go with Allo at
-   roundness 0, Allo for text and Hedvig for headings. */
+   roundness 0, Allo for all text; Hedvig only for the APOLLO logo. */
 .radix-themes {
   --default-font-family: var(--sans);
-  --heading-font-family: var(--serif);
+  --heading-font-family: var(--sans);
   --accent-9: #16284a; --accent-10: #0e1c36; --accent-11: #16284a; --accent-12: #0e1c36;
   --accent-contrast: #fff; --accent-surface: #f1f3f8; --accent-indicator: #16284a; --accent-track: #16284a;
   --accent-a2: rgba(22, 40, 74, 0.04); --accent-a3: rgba(22, 40, 74, 0.07); --accent-a4: rgba(22, 40, 74, 0.11);
@@ -229,7 +229,7 @@ button.chart-card:hover .chart-card__cover { transform: translateY(-3px); }
 .charts--christmas { background: #fff; border-top: 1px solid var(--line); padding-bottom: 40px; }
 .charts__inner { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
 .charts__head { margin-bottom: 26px; }
-.charts__title { font: 400 clamp(32px, 4.4vw, 46px)/1.05 var(--serif); letter-spacing: 0; color: var(--board); }
+.charts__title { font: 500 clamp(32px, 4.4vw, 46px)/1.05 var(--sans); letter-spacing: 0; color: var(--board); }
 .charts__note, .charts__source, .charts__error, .chart-row__label, .chart-card__title, .chart-card__by, .chart-card__rank {
   font-family: var(--sans); font-variation-settings: "ROND" 0;
 }
