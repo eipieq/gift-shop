@@ -1,12 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
 import TopBar from "../components/TopBar.tsx";
 import Shelf, { Thing } from "../components/Shelf.tsx";
-import ParcelView from "../components/ParcelView.tsx";
-import { AISLES, ITEMS, SHELVES, aisleName, itemsOn, shelvesFor, whereToGet, type Aisle } from "../catalogue.ts";
+import { AISLES, aisleName, itemsOn, shelvesFor, whereToGet, type Aisle } from "../catalogue.ts";
 import { onLink } from "../router.ts";
 import { searchStockroom } from "../api.ts";
 import { remember, shelfOf, useItem } from "../useItem.ts";
-import type { Design } from "../wrap/parcel.ts";
 import type { GiftItem } from "../types.ts";
 
 const AISLE_PATHS: Record<string, Aisle> = { books: "books", records: "music", films: "films" };
@@ -21,32 +19,17 @@ export default function Shop({ path }: { path: string }) {
 }
 
 // ---------------------------------------------------------------- the shop front
-const WINDOW: { id: string; caption: string; design: Design }[] = [
-  {
-    id: "b-small-things-like-these",
-    caption: "a book for the reader",
-    design: { paper: "apollo", ribbon: "cranberry", tie: "none", stickers: [{ id: "star", x: 0.8, y: 0.15, r: 14 }], to: "the reader", from: "", seed: 3 },
-  },
-  {
-    id: "m-a-charlie-brown-christmas",
-    caption: "a record for the kitchen",
-    design: { paper: "red-gingham", ribbon: "pine", tie: "none", stickers: [{ id: "holly", x: 0.2, y: 0.8, r: 18 }], to: "the kitchen", from: "", seed: 5 },
-  },
-  {
-    id: "f-elf",
-    caption: "a film for the sofa",
-    design: { paper: "kraft-snow", ribbon: "baker", tie: "none", stickers: [{ id: "seal", x: 0.74, y: 0.82, r: 0 }], to: "film night", from: "", seed: 8 },
-  },
-];
-
+// Being rebuilt section by section: for now just the stripe and the sign.
 function Home() {
-  const season = SHELVES.filter((s) => s.id.endsWith("-season"));
   return (
     <>
+      <p className="stripe" role="note">
+        <span className="stripe__star" aria-hidden="true">✦</span>
+        Happy holidays from APOLLO · gift wrapping is free all season
+        <span className="stripe__star" aria-hidden="true">✦</span>
+      </p>
       <header className="masthead">
-        <h1 className="masthead__word">
-          APOLLO
-        </h1>
+        <h1 className="masthead__word">APOLLO</h1>
         <nav className="masthead__aisles" aria-label="Aisles">
           {AISLES.map((a, i) => (
             <Fragment key={a.id}>
@@ -62,82 +45,8 @@ function Home() {
           ))}
         </nav>
       </header>
-      <main className="home">
-        <section className="front">
-          <p className="lede">
-            Books, records and films, picked by hand for giving. Choose one, have it wrapped at the counter, and send a link. They tear the paper off.
-          </p>
-        </section>
-
-        <section className="window" aria-labelledby="window-title">
-          <h2 id="window-title" className="hand window__title">
-            In the window this week
-          </h2>
-          <div className="window__sill">
-            {WINDOW.map((w) => {
-              const item = ITEMS[w.id];
-              if (!item) return null;
-              return (
-                <a key={w.id} className="window__gift" href={`/item/${item.id}`} onClick={onLink}>
-                  <ParcelView item={item} design={w.design} mode="static" label={`A wrapped ${aisleName(item.aisle).toLowerCase().replace(/s$/, "")}`} sound={false} />
-                  <span className="hand window__caption">{w.caption}</span>
-                </a>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="doors" aria-label="Aisles">
-          {AISLES.map((a) => {
-            const shelves = shelvesFor(a.id);
-            const covers = [shelves[1], shelves[2], shelves[0]].map((s) => itemsOn(s)[0]).filter(Boolean);
-            return (
-              <a key={a.id} className={`door door--${a.id}`} href={aislePath(a.id)} onClick={onLink}>
-                <span className="door__fan" aria-hidden="true">
-                  {covers.map((c) => (
-                    <Thing key={c.id} item={c} size={120} />
-                  ))}
-                </span>
-                <span className="door__name">{a.name}</span>
-                <span className="door__blurb">{a.blurb}</span>
-                <span className="door__go">Browse the shelves →</span>
-              </a>
-            );
-          })}
-        </section>
-
-        <section className="table" aria-labelledby="table-title">
-          <header className="section-head">
-            <h2 id="table-title">On the Christmas table</h2>
-            <p>The ones people come back to every December.</p>
-          </header>
-          {season.map((s) => (
-            <Shelf key={s.id} shelf={s} />
-          ))}
-        </section>
-
-        <HowItWorks />
-      </main>
+      <main className="home" />
     </>
-  );
-}
-
-function HowItWorks() {
-  return (
-    <section className="how" aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
-      <ol>
-        <li>
-          <b>Pick something off the shelf.</b> Every title here is chosen by hand to be a good present. Not here? Ask the clerk in any aisle.
-        </li>
-        <li>
-          <b>Wrap it at the counter.</b> Choose the paper, stick on a few stickers, and write a note.
-        </li>
-        <li>
-          <b>Send the link.</b> They tear the paper off and find what you picked, with your note and where to get it.
-        </li>
-      </ol>
-    </section>
   );
 }
 
