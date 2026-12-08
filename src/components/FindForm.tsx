@@ -19,7 +19,7 @@ export default function FindForm({ initial = "" }: { initial?: string }) {
     >
       <TextField.Root size="3" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a title or paste a link" aria-label="Search a title or paste a link">
         <TextField.Slot side="right">
-          <IconButton type="submit" size="2" aria-label="Search">
+          <IconButton type="submit" size="2" variant="ghost" aria-label="Search">
             <Search size={18} aria-hidden="true" />
           </IconButton>
         </TextField.Slot>
