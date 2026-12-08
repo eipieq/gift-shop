@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import TopBar from "../components/TopBar.tsx";
 import ParcelView from "../components/ParcelView.tsx";
-import { PaperSwatch, RibbonSwatch, StickerSwatch } from "../components/Swatches.tsx";
+import { PaperSwatch, StickerSwatch } from "../components/Swatches.tsx";
 import { PAPERS, paperById } from "../wrap/papers.ts";
-import { RIBBONS, ribbonById, type Tie } from "../wrap/ribbons.ts";
 import { STICKERS } from "../wrap/stickers.ts";
 import { DEFAULT_DESIGN, type Design, type Parcel, type Phase } from "../wrap/parcel.ts";
 import { aisleName, AISLES } from "../catalogue.ts";
@@ -12,17 +11,11 @@ import { onLink } from "../router.ts";
 import { useItem } from "../useItem.ts";
 import { isMuted, setMuted } from "../wrap/sound.ts";
 
-const TIES: { id: Tie; name: string }[] = [
-  { id: "cross", name: "Cross" },
-  { id: "band", name: "Band" },
-  { id: "none", name: "No ribbon" },
-];
-
 // A starting wrap that suits what's inside.
 function firstDesign(aisle: string): Design {
   const seed = 1 + Math.floor(Math.random() * 1e6);
-  if (aisle === "music") return { ...DEFAULT_DESIGN, paper: "red-gingham", ribbon: "pine", seed };
-  if (aisle === "films") return { ...DEFAULT_DESIGN, paper: "kraft-snow", ribbon: "baker", seed };
+  if (aisle === "music") return { ...DEFAULT_DESIGN, paper: "red-gingham", seed };
+  if (aisle === "films") return { ...DEFAULT_DESIGN, paper: "kraft-snow", seed };
   return { ...DEFAULT_DESIGN, seed };
 }
 
@@ -50,10 +43,9 @@ export default function Counter({ itemId }: { itemId: string }) {
   const caption = useMemo(() => {
     if (mode === "edit") return design.stickers.length ? "drag a sticker to move it, tap to turn it, drag it off to peel it" : "this is how it'll arrive";
     if (hint) return hint;
-    if (phase === "tearing") return "now tear the paper off";
     if (phase === "open") return `and there's the ${one}`;
-    return design.tie === "none" ? "tear the paper off" : "pull the ribbon to untie it";
-  }, [mode, hint, phase, design.tie, design.stickers.length, one]);
+    return "tear the paper off";
+  }, [mode, hint, phase, design.stickers.length, one]);
 
   if (error || !item)
     return (
@@ -93,14 +85,14 @@ export default function Counter({ itemId }: { itemId: string }) {
     navigator
       .share?.({
         title: design.to ? `A gift for ${design.to}` : "A gift for you",
-        text: `I wrapped a ${one} for you. Pull the ribbon and tear it open.`,
+        text: `I wrapped a ${one} for you. Tear the paper off.`,
         url: sent!,
       })
       .catch(() => {});
 
   const tryIt = () => {
     setHint("");
-    setPhase(design.tie === "none" ? "tearing" : "wrapped");
+    setPhase("tearing");
     setMode("open");
   };
 
@@ -129,7 +121,7 @@ export default function Counter({ itemId }: { itemId: string }) {
               item={item}
               design={design}
               mode={mode}
-              label={`A ${one} wrapped in ${paperById(design.paper).name.toLowerCase()}${design.tie === "none" ? "" : `, tied with ${ribbonById(design.ribbon).name.toLowerCase()}`}.`}
+              label={`A ${one} wrapped in ${paperById(design.paper).name.toLowerCase()}.`}
               onDesign={(d) => setDesign((cur) => ({ ...cur, stickers: d.stickers }))}
               onPhase={(p) => {
                 setPhase(p);
@@ -151,11 +143,6 @@ export default function Counter({ itemId }: { itemId: string }) {
                   </button>
                 ) : (
                   <>
-                    {(phase === "wrapped" || phase === "untying") && design.tie !== "none" && (
-                      <button className="link-button" onClick={() => parcel.current?.autoUntie()}>
-                        untie it for me
-                      </button>
-                    )}
                     {phase === "tearing" && (
                       <button className="link-button" onClick={() => parcel.current?.autoTear()}>
                         tear it for me
@@ -175,7 +162,7 @@ export default function Counter({ itemId }: { itemId: string }) {
               <div className="sent">
                 <p className="eyebrow">Wrapped and ready</p>
                 <h1>Send it to {design.to || "them"}</h1>
-                <p>They'll pull the ribbon, tear the paper off and find {item.title}, with your note and where to get it.</p>
+                <p>They'll tear the paper off and find {item.title}, with your note and where to get it.</p>
                 <div className="sent__link">
                   <input readOnly value={sent} onFocus={(e) => e.target.select()} aria-label="Gift link" />
                   <button onClick={copy}>{copied ? "Copied" : "Copy"}</button>
@@ -227,37 +214,8 @@ export default function Counter({ itemId }: { itemId: string }) {
                   </div>
                 </Step>
 
-                <Step n={2} title="The ribbon" value={design.tie === "none" ? "No ribbon" : ribbonById(design.ribbon).name}>
-                  <div className="ties" role="radiogroup" aria-label="How it's tied">
-                    {TIES.map((t) => (
-                      <button key={t.id} role="radio" aria-checked={design.tie === t.id} className="tie" onClick={() => set({ tie: t.id })}>
-                        {t.name}
-                      </button>
-                    ))}
-                  </div>
-                  {design.tie !== "none" ? (
-                    <div className="ribbons" role="radiogroup" aria-label="The ribbon">
-                      {RIBBONS.map((r) => (
-                        <button
-                          key={r.id}
-                          role="radio"
-                          aria-checked={design.ribbon === r.id}
-                          aria-label={r.name}
-                          title={r.name}
-                          className="pick pick--ribbon"
-                          onClick={() => set({ ribbon: r.id })}
-                        >
-                          <RibbonSwatch id={r.id} />
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="step__note">No ribbon means no tag, since the tag hangs from the ribbon. Your names still go in the note.</p>
-                  )}
-                </Step>
-
                 <Step
-                  n={3}
+                  n={2}
                   title="Stickers"
                   value={design.stickers.length ? `${design.stickers.length} on` : ""}
                   action={design.stickers.length ? { label: "Take them off", run: () => set({ stickers: [] }) } : undefined}
@@ -279,7 +237,7 @@ export default function Counter({ itemId }: { itemId: string }) {
                   <p className="step__note">Tap one to stick it on. On the gift, drag it to move it, tap it to turn it, or drag it off to peel it away.</p>
                 </Step>
 
-                <Step n={4} title="The tag and a note">
+                <Step n={3} title="Who it's for, and a note">
                   <div className="tag-fields">
                     <label>
                       To

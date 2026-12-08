@@ -28,7 +28,9 @@ export type Design = {
 export type Phase = "wrapped" | "untying" | "sliding" | "tearing" | "clearing" | "open";
 export type Sound = "tear" | "swish" | "pop" | "rustle" | "untie";
 
-export const DEFAULT_DESIGN: Design = { paper: "apollo", ribbon: "cranberry", tie: "cross", stickers: [], to: "", from: "", seed: 1 };
+// Gifts come in paper only: no ribbon to untie, you tear straight in. (The
+// ribbon drawing stays for the lab and for anything already stored with one.)
+export const DEFAULT_DESIGN: Design = { paper: "apollo", ribbon: "cranberry", tie: "none", stickers: [], to: "", from: "", seed: 1 };
 
 type Pt = [number, number];
 type Tear = { poly: Pt[]; seed: number };

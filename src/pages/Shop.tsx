@@ -26,17 +26,17 @@ const WINDOW: { id: string; caption: string; design: Design }[] = [
   {
     id: "b-small-things-like-these",
     caption: "a book for the reader",
-    design: { paper: "apollo", ribbon: "cranberry", tie: "cross", stickers: [{ id: "star", x: 0.8, y: 0.15, r: 14 }], to: "the reader", from: "", seed: 3 },
+    design: { paper: "apollo", ribbon: "cranberry", tie: "none", stickers: [{ id: "star", x: 0.8, y: 0.15, r: 14 }], to: "the reader", from: "", seed: 3 },
   },
   {
     id: "m-a-charlie-brown-christmas",
     caption: "a record for the kitchen",
-    design: { paper: "red-gingham", ribbon: "pine", tie: "cross", stickers: [{ id: "holly", x: 0.2, y: 0.8, r: 18 }], to: "the kitchen", from: "", seed: 5 },
+    design: { paper: "red-gingham", ribbon: "pine", tie: "none", stickers: [{ id: "holly", x: 0.2, y: 0.8, r: 18 }], to: "the kitchen", from: "", seed: 5 },
   },
   {
     id: "f-elf",
     caption: "a film for the sofa",
-    design: { paper: "kraft-snow", ribbon: "baker", tie: "cross", stickers: [{ id: "seal", x: 0.74, y: 0.82, r: 0 }], to: "film night", from: "", seed: 8 },
+    design: { paper: "kraft-snow", ribbon: "baker", tie: "none", stickers: [{ id: "seal", x: 0.74, y: 0.82, r: 0 }], to: "film night", from: "", seed: 8 },
   },
 ];
 
@@ -50,8 +50,7 @@ function Home() {
           <h1 className="visually-hidden">APOLLO</h1>
           <NeonSign />
           <p className="lede">
-            Books, records and films, picked by hand for giving. Choose one, have it wrapped at the counter, and send a link. They untie the bow and
-            tear the paper off.
+            Books, records and films, picked by hand for giving. Choose one, have it wrapped at the counter, and send a link. They tear the paper off.
           </p>
         </section>
 
@@ -117,10 +116,10 @@ function HowItWorks() {
           <b>Pick something off the shelf.</b> Every title here is chosen by hand to be a good present. Not here? Ask the clerk in any aisle.
         </li>
         <li>
-          <b>Wrap it at the counter.</b> Choose the paper and the ribbon, stick on a few stickers, and write the tag.
+          <b>Wrap it at the counter.</b> Choose the paper, stick on a few stickers, and write a note.
         </li>
         <li>
-          <b>Send the link.</b> They pull the ribbon, tear the paper off, and find what you picked, with your note and where to get it.
+          <b>Send the link.</b> They tear the paper off and find what you picked, with your note and where to get it.
         </li>
       </ol>
     </section>
@@ -259,7 +258,7 @@ function ItemPage({ id }: { id: string }) {
               Take it to the wrapping counter
             </a>
             <p className="item-page__fine">
-              Wrapping is free. You'll get a link to send, and they open it by pulling the ribbon and tearing the paper off.
+              Wrapping is free. You'll get a link to send, and they open it by tearing the paper off.
             </p>
             <ul className="where">
               {whereToGet(item).map((w) => (

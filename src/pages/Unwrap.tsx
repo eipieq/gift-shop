@@ -22,7 +22,7 @@ export default function Unwrap({ id }: { id: string }) {
     getGift(id).then(
       (g) => {
         setGift(g);
-        setPhase(g.design.tie === "none" ? "tearing" : "wrapped");
+        setPhase("tearing");
         document.title = g.tag.to ? `${g.tag.to}, a gift for you · APOLLO` : "A gift for you · APOLLO";
       },
       (e) => setError(e.message),
@@ -56,11 +56,12 @@ export default function Unwrap({ id }: { id: string }) {
 
   const { item, tag } = gift;
   const one = AISLES.find((a) => a.id === item.aisle)!.one;
-  const design: Design = { ...gift.design, paper: gift.design.paper as Design["paper"], stickers: gift.design.stickers as Design["stickers"], to: tag.to, from: tag.from };
+  // paper only, even for gifts wrapped when there were ribbons
+  const design: Design = { ...gift.design, tie: "none", paper: gift.design.paper as Design["paper"], stickers: gift.design.stickers as Design["stickers"], to: tag.to, from: tag.from };
   const open = phase === "open";
   const caption = open
     ? `and there's the ${one}`
-    : hint || (phase === "tearing" ? "now tear the paper off" : phase === "sliding" ? "there it goes" : "pull the ribbon to untie it");
+    : hint || "tear the paper off";
 
   return (
     <main className={`unwrap ${open ? "is-open" : ""}`}>
@@ -87,7 +88,7 @@ export default function Unwrap({ id }: { id: string }) {
           item={item}
           design={design}
           mode="open"
-          label={open ? `${item.title} by ${item.creator}` : `A wrapped gift. Pull the ribbon, then tear the paper off.`}
+          label={open ? `${item.title} by ${item.creator}` : `A wrapped gift. Tear the paper off.`}
           onPhase={(p) => {
             setPhase(p);
             setHint("");
@@ -104,11 +105,6 @@ export default function Unwrap({ id }: { id: string }) {
         </p>
         {!open && (
           <div className="stage-foot__actions">
-            {(phase === "wrapped" || phase === "untying") && (
-              <button className="link-button" onClick={() => parcel.current?.autoUntie()}>
-                untie it for me
-              </button>
-            )}
             {phase === "tearing" && (
               <button className="link-button" onClick={() => parcel.current?.autoTear()}>
                 tear it for me

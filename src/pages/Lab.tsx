@@ -21,13 +21,13 @@ const CASES: { item: string; design: Partial<Design> }[] = [
 // The link-preview card: /lab?og, screenshotted at 1200x630 into public/og.png.
 function OgCard() {
   const book = ITEMS["b-small-things-like-these"], record = ITEMS["m-a-charlie-brown-christmas"], film = ITEMS["f-elf"];
-  const base: Design = { paper: "apollo", ribbon: "cranberry", tie: "cross", stickers: [], to: "", from: "", seed: 3 };
+  const base: Design = { paper: "apollo", ribbon: "cranberry", tie: "none", stickers: [], to: "", from: "", seed: 3 };
   return (
     <main className="og">
       <div className="og__text">
         <span className="og__sign">APOLLO</span>
         <p className="og__line">Books, records and films, wrapped for giving.</p>
-        <p className="og__hand">untie the ribbon, tear the paper off</p>
+        <p className="og__hand">tear the paper off and see</p>
       </div>
       <div className="og__gifts">
         <ParcelView item={record} design={{ ...base, paper: "red-gingham", ribbon: "pine", seed: 5, stickers: [{ id: "holly", x: 0.2, y: 0.8, r: 18 }] }} mode="static" label="" sound={false} />

@@ -372,9 +372,10 @@ label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 
 /* Ann Nguyen's gift stage (bubbbly), over the parcel once the ribbon's off */
 .parcel-view canvas { transition: opacity 0.25s ease; }
-/* as wide as the page and a little taller than the gift's box, so torn paper
-   can land on the table round it; what's above and below stays on top */
-.parcel-view .gift-stage { position: absolute; top: -50px; bottom: -90px; left: calc(50% - 50vw); width: 100vw; z-index: 1; touch-action: none; opacity: 0; transition: opacity 0.25s ease; }
+.parcel-view .gift-stage { position: absolute; inset: 0; z-index: 1; touch-action: none; opacity: 0; transition: opacity 0.25s ease; }
+/* on the gift page it's as wide as the page and a little taller than the gift's
+   box, so torn paper can land on the table round it; what's above and below stays on top */
+.unwrap .parcel-view .gift-stage { inset: -50px auto -90px calc(50% - 50vw); width: 100vw; }
 .unwrap { overflow-x: clip; }
 .unwrap__head, .unwrap .stage-foot, .unwrap .reveal { position: relative; z-index: 2; }
 .parcel-view .gift-stage[data-over] { cursor: grab; }
