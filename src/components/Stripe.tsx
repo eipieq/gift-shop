@@ -1,5 +1,5 @@
 const LINE = "Happy holidays";
-const EMOJI = "🎄 ✨✨✨";
+const EMOJI = "🎄 ✨";
 
 // The holiday banner under the sign: one greeting, moving slowly to the left.
 export default function Stripe() {
