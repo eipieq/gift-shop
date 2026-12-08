@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Smile } from "lucide-react";
 import TopBar from "../components/TopBar.tsx";
 import Charts, { useCharts } from "../components/Charts.tsx";
 import FindForm from "../components/FindForm.tsx";
@@ -53,7 +53,7 @@ function Home() {
         <Flex asChild direction="column" justify="center" gap="5" className="hero__half">
           <section aria-labelledby="find-title">
             <Heading as="h2" id="find-title" size="8" weight="bold" style={{ lineHeight: 1.3 }}>
-              Pick a gift for your friend and see how well you know them <span className="smile">☺︎</span>
+              Pick a gift for your friend and see how well you know them <Smile size="0.9em" strokeWidth={2.75} aria-label="smile" style={{ verticalAlign: "-0.1em" }} />
             </Heading>
             <Box>
               <FindForm />
